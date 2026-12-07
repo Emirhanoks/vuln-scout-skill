@@ -295,10 +295,15 @@ def _force_rmtree(path: Path) -> None:
     """Remove directory tree including read-only .git objects on Windows."""
     if not path.exists():
         return
+
     def _clear_ro(func: Any, p: str, _exc: Any) -> None:
         os.chmod(p, stat.S_IWRITE)
         func(p)
-    shutil.rmtree(path, onexc=_clear_ro)
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=_clear_ro)
+    else:
+        shutil.rmtree(path, onerror=_clear_ro)
 
 
 def main() -> int:
