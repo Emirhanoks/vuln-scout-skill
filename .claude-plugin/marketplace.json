@@ -1,0 +1,21 @@
+{
+  "name": "vuln-scout-skill",
+  "owner": {
+    "name": "Emirhanoks"
+  },
+  "metadata": {
+    "version": "2.0.0",
+    "description": "SonarQube-grade deterministic + agentic security, dead-code, quality gate, SARIF & executive roadmap skill for Claude Code, Claude Desktop, and Claude.ai"
+  },
+  "plugins": [
+    {
+      "name": "sonar-audit",
+      "version": "2.0.0",
+      "description": "Full-stack SonarQube-style deterministic + semantic code audit, dead-code graph, AI/LLM & sharp-edge security checks, OASIS SARIF 2.1.0 export, and executive HTML dashboard skill.",
+      "author": {
+        "name": "Emirhanoks"
+      },
+      "source": "./"
+    }
+  ]
+}

@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""8-Scenario QA, SARIF, Self-Audit & Package Integrity Suite for sonar-audit."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+from typing import Any, Dict
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SKILL_DIR = REPO_ROOT / "skills" / "sonar-audit"
+SCANNER = str(SKILL_DIR / "scripts" / "sonar_scanner.py")
+VALIDATOR = str(SKILL_DIR / "scripts" / "validate_and_export.py")
+DASHBOARD = str(SKILL_DIR / "scripts" / "generate_dashboard.py")
+
+
+def run_scan(repo_dir: Path, tmp_root: Path, name: str) -> Dict[str, Any]:
+    """Execute sonar_scanner.py and return parsed JSON output with wall time."""
+    out_json = tmp_root / f"{name}.json"
+    t0 = time.time()
+    res = subprocess.run(
+        [sys.executable, "-B", SCANNER, str(repo_dir), "--json-out", str(out_json)],
+        capture_output=True, text=True, check=False,
+    )
+    dt = round(time.time() - t0, 3)
+    assert res.returncode == 0, f"{name} scanner failed: {res.stderr}"
+    data = json.loads(out_json.read_text(encoding="utf-8"))
+    data["_wall_sec"] = dt
+    return data
+
+
+def _dup_block() -> str:
+    return "\n".join(f"  const item{i} = normalizeOrderLine(orderPayload, idx + {i});" for i in range(1, 16))
+
+
+def _write_s1_ts_files(s1: Path) -> None:
+    stripe_live = "sk_live_" + "51AbCdEfGhIjKlMnOpQrStUvWxYz012345"
+    jwt_literal = "9fK2mP8qR4vT7xZ1b" + "N5wL0cJ6hD3sG8y"
+    (s1 / "src" / "api" / "routes.ts").write_text(
+        'import { z } from "zod";\nimport express from "express";\nimport fs from "fs";\nimport jwt from "jsonwebtoken";\n'
+        'import { calcInvoiceA } from "../services/billingA";\nimport { calcInvoiceB } from "../services/billingB";\n'
+        f'const STRIPE_LIVE = "{stripe_live}";\nconst jwtSecret = "{jwt_literal}";\n'
+        'const fallbackKey = process.env.JWT_SECRET || "dev-fallback-key";\nexport const app = express();\n'
+        'app.use((req, res, next) => { res.setHeader("Access-Control-Allow-Origin", "*"); next(); });\n'
+        'export async function badSqlHandler(db: any, req: any) {\n'
+        '  const rows = await db.query(`SELECT * FROM orders WHERE user = ${req.query.u}`);\n'
+        '  const safe = await db.query("SELECT * FROM orders WHERE id = $1", [req.query.id]);\n'
+        '  const otpToken = Math.random().toString(36);\n'
+        '  const claims = jwt.decode(req.headers.authorization);\n'
+        '  const remote = await fetch(req.query.url);\n'
+        '  const data = fs.readFileSync(req.query.file, "utf8");\n'
+        '  const created = Object.assign({}, req.body);\n'
+        '  const systemPrompt = `You are helper for ${req.body.topic}`;\n'
+        '  try { JSON.parse(data); } catch (e) {}\n'
+        '  for (let i = 0; i < rows.length; i++) {\n'
+        '    await prisma.orderItem.findMany({ where: { id: rows[i].id } });\n'
+        '  }\n'
+        '  if (req.query.next) return res.redirect(req.query.next);\n'
+        '  return { rows, safe, otpToken, claims, remote, created, systemPrompt, fallbackKey, calcInvoiceA, calcInvoiceB };\n}\n',
+        encoding="utf-8",
+    )
+    (s1 / "src" / "api" / "tlsClient.ts").write_text(
+        'import https from "https";\nexport const tlsAgent = new https.Agent({ rejectUnauthorized: false });\n', encoding="utf-8"
+    )
+    (s1 / "src" / "services" / "billingA.ts").write_text(
+        f"export function calcInvoiceA(orderPayload: any, idx: number) {{\n{_dup_block()}\n  return item1;\n}}\n"
+        "// const oldA = 1;\n// const oldB = 2;\n// function legacy() {\n//   return oldA + oldB;\n// }\n",
+        encoding="utf-8",
+    )
+    (s1 / "src" / "services" / "billingB.ts").write_text(
+        f"export function calcInvoiceB(orderPayload: any, idx: number) {{\n{_dup_block()}\n  return item1;\n}}\n"
+        "export function unusedHelperExport() { return 99; }\n",
+        encoding="utf-8",
+    )
+    (s1 / "src" / "utils" / "abandonedLegacy.ts").write_text("export function oldLegacyParser(x: string) { return x.trim(); }\n", encoding="utf-8")
+
+
+def test_scenario_1_fintech(tmp_root: Path) -> None:
+    """Scenario 1: Full-Stack FinTech Monorepo + Sharp-Edges + AI/LLM + Ledger."""
+    s1 = tmp_root / "s1_fintech"
+    for sub in ("src/api", "src/services", "src/utils", "app/orders", "app/api/pay", ".github/workflows"):
+        (s1 / sub).mkdir(parents=True)
+    (s1 / "package.json").write_text(json.dumps({
+        "name": "fintech-shop",
+        "dependencies": {"next": "14.2.0", "react": "18.3.0", "express": "4.19.0", "prisma": "5.10.0", "zod": "3.22.0", "leftover-unused-sdk": "1.0.0"},
+    }), encoding="utf-8")
+    (s1 / ".env.example").write_text(f'STRIPE_KEY={"sk_live_" + "example_placeholder_12345"}\n', encoding="utf-8")
+    _write_s1_ts_files(s1)
+    (s1 / "app" / "orders" / "page.tsx").write_text(
+        'import React from "react";\nimport { tlsAgent } from "../../src/api/tlsClient";\n'
+        'export const generateMetadata = () => ({ title: "Orders" });\n'
+        'export default function OrdersPage({ htmlBio }: { htmlBio: string }) { void tlsAgent; return <div dangerouslySetInnerHTML={{ __html: htmlBio }} />; }\n',
+        encoding="utf-8",
+    )
+    (s1 / "app" / "api" / "pay" / "route.ts").write_text("export async function POST(req: Request) { return Response.json({ ok: true }); }\n", encoding="utf-8")
+    (s1 / "Dockerfile").write_text('FROM node:latest\nRUN chmod 777 /app\nCMD ["node", "server.js"]\n', encoding="utf-8")
+    (s1 / ".github" / "workflows" / "ci.yml").write_text('on: pull_request_target\njobs:\n  b:\n    steps:\n      - run: echo "${{ github.event.pull_request.title }}"\n', encoding="utf-8")
+
+    r1 = run_scan(s1, tmp_root, "s1")
+    rules = {f["rule_id"] for f in r1["findings"]}
+    expected = {
+        "SEC-SQLI-INTERP", "SEC-XSS-SINK", "SEC-STRIPE-KEY", "SEC-HIGH-ENTROPY",
+        "SEC-JWT-UNVERIFIED", "SEC-CORS-WILDCARD", "SEC-WEAK-RNG", "SEC-TLS-DISABLED",
+        "SEC-SSRF", "SEC-PATH-TRAVERSAL", "SEC-SHARP-FALLBACK-SECRET", "SEC-SHARP-MASS-ASSIGN",
+        "SEC-SHARP-OPEN-REDIRECT", "SEC-LLM-PROMPT-INJ", "BUG-EMPTY-CATCH", "PERF-LOOP-AWAIT-DB",
+        "DEAD-UNUSED-EXPORT", "DEAD-ORPHAN-FILE", "DEAD-COMMENT-BLOCK", "DEAD-UNUSED-DEP",
+        "INFRA-DOCKER-LATEST", "INFRA-DOCKER-ROOT", "INFRA-DOCKER-CHMOD777", "CI-GHA-INJECTION",
+    }
+    assert not (expected - rules), f"S1 missing: {expected - rules}"
+    assert r1["duplication_blocks"] and r1["coverage_ledger"] and r1["attack_surface"]["high_risk_units"] >= 1
+    assert not any(f["file"] == ".env.example" for f in r1["findings"])
+    print("SCENARIO 1 PASS:", len(r1["findings"]), "findings,", r1["attack_surface"]["total_entrypoints"], "entrypoints")
+
+
+def test_scenario_2_python_fastapi(tmp_root: Path) -> None:
+    """Scenario 2: Python FastAPI + PyPI Aliases + Sharp Env Fallback + Elif Calibration."""
+    s2 = tmp_root / "s2_fastapi"
+    (s2 / "app").mkdir(parents=True)
+    (s2 / "pyproject.toml").write_text(
+        '[project]\nname = "py-svc"\ndependencies = ["fastapi", "PyYAML", "Pillow", "PyJWT", "beautifulsoup4", "ghost-pkg"]\n',
+        encoding="utf-8",
+    )
+    (s2 / "app" / "routes.py").write_text(
+        'import os, yaml, jwt, PIL, pickle, subprocess, hashlib, requests\nfrom bs4 import BeautifulSoup\n'
+        'import unused_mod\nfrom fastapi import APIRouter\nrouter = APIRouter()\n'
+        'SECRET = os.getenv("JWT_SECRET", "dev-insecure-default")\n'
+        'def _dead_priv(): return 1\n'
+        '@router.post("/items")\n'
+        'def create_item(cursor, uid, raw_yaml, payload, llm_output, cache=[]):\n'
+        '    a = yaml.load(raw_yaml); b = yaml.safe_load(raw_yaml)\n'
+        '    c = pickle.loads(payload); eval(llm_output)\n'
+        '    subprocess.run(f"echo {uid}", shell=True); subprocess.run(["git", "status"], shell=False)\n'
+        '    requests.get("https://example.com", verify=False)\n'
+        '    h1 = hashlib.md5(b"a"); h2 = hashlib.md5(b"a", usedforsecurity=False)\n'
+        '    cursor.execute(f"SELECT * FROM items WHERE id={uid}")\n'
+        '    cursor.execute("SELECT * FROM items WHERE id = %s", (uid,))\n'
+        '    d = {"a": 1, "a": 2}\n'
+        '    if uid is "admin": pass\n'
+        '    try:\n        int(uid)\n    except:\n        pass\n'
+        '    try:\n        int(uid)\n    except ValueError:\n        pass\n'
+        '    return (a, b, c, h1, h2, d, BeautifulSoup("", "html.parser"), jwt, PIL, SECRET)\n'
+        '    dead_line = 1\n'
+        'def flat_elif(x: int) -> str:\n'
+        '    if x == 1: return "a"\n    elif x == 2: return "b"\n    elif x == 3: return "c"\n    elif x == 4: return "d"\n'
+        '    elif x == 5: return "e"\n    elif x == 6: return "f"\n    elif x == 7: return "g"\n    elif x == 8: return "h"\n'
+        '    elif x == 9: return "i"\n    elif x == 10: return "j"\n    return "z"\n'
+        'def nested(a, b, c, d, e):\n'
+        '    if a:\n        for i in b:\n            if i > 0:\n                while c:\n                    if d and e:\n'
+        '                        try:\n                            if i == 3: return i\n                        except ValueError:\n'
+        '                            if a == 2: return 0\n    return -1\n',
+        encoding="utf-8",
+    )
+    r2 = run_scan(s2, tmp_root, "s2")
+    rules = {f["rule_id"] for f in r2["findings"]}
+    expected = {
+        "SEC-PY-SQLI", "SEC-PY-YAML", "SEC-PY-DESERIALIZE", "SEC-PY-CMD", "SEC-PY-TLS", "SEC-PY-HASH",
+        "SEC-SHARP-FALLBACK-SECRET", "SEC-LLM-UNSAFE-EXEC", "PY-MUTABLE-DEFAULT", "PY-BARE-EXCEPT",
+        "PY-SWALLOW-ERR", "PY-DUP-KEY", "PY-IS-LITERAL", "PY-UNREACHABLE", "DEAD-PY-IMPORT",
+        "DEAD-PY-PRIVATE-FUNC", "SMELL-COGNITIVE-HIGH", "DEAD-UNUSED-DEP",
+    }
+    assert not (expected - rules), f"S2 missing: {expected - rules}"
+    unused = [f["message"] for f in r2["findings"] if f["rule_id"] == "DEAD-UNUSED-DEP"]
+    assert len(unused) == 1 and "ghost-pkg" in unused[0]
+    print("SCENARIO 2 PASS:", len(r2["findings"]), "findings")
+
+
+def test_scenario_3_polyglot(tmp_root: Path) -> None:
+    """Scenario 3: Polyglot Go multi-file package + Java + C# + PHP."""
+    s3 = tmp_root / "s3_polyglot"
+    for sub in ("cmd/api", "internal/auth", "src"):
+        (s3 / sub).mkdir(parents=True)
+    (s3 / "go.mod").write_text("module example.com/svc\ngo 1.22\n", encoding="utf-8")
+    (s3 / "cmd" / "api" / "main.go").write_text('package main\nimport "example.com/svc/internal/auth"\nfunc main() { auth.Check() }\n', encoding="utf-8")
+    (s3 / "internal" / "auth" / "service.go").write_text('package auth\nimport "crypto/tls"\nfunc Check() { _ = &tls.Config{InsecureSkipVerify: true}; NewUserRepo() }\n', encoding="utf-8")
+    (s3 / "internal" / "auth" / "repo.go").write_text('package auth\nfunc NewUserRepo() string { return "ok" }\n', encoding="utf-8")
+    (s3 / "src" / "Exec.java").write_text('public class Exec { public void r(String c) throws Exception { Runtime.getRuntime().exec("sh -c " + c); } }\n', encoding="utf-8")
+    (s3 / "src" / "Legacy.cs").write_text("public class Legacy { public object L() { return new BinaryFormatter(); } }\n", encoding="utf-8")
+    (s3 / "src" / "index.php").write_text('<?php $o = unserialize($_POST["p"]); ?>\n', encoding="utf-8")
+
+    r3 = run_scan(s3, tmp_root, "s3")
+    rules = {f["rule_id"] for f in r3["findings"]}
+    orphans = {f["file"] for f in r3["findings"] if f["rule_id"] == "DEAD-ORPHAN-FILE"}
+    assert {"SEC-TLS-DISABLED", "SEC-CMD-INJ", "SEC-CODE-EXEC"}.issubset(rules)
+    assert "internal/auth/repo.go" not in orphans and "cmd/api/main.go" not in orphans
+    print("SCENARIO 3 PASS:", len(r3["findings"]), "findings, Go orphans =", len(orphans))
+
+
+def test_scenario_4_golden_clean(tmp_root: Path) -> None:
+    """Scenario 4: Golden Clean Production Baseline."""
+    s4 = tmp_root / "s4_clean"
+    for sub in ("src", "tests", ".github/workflows"):
+        (s4 / sub).mkdir(parents=True)
+    (s4 / "src" / "calc.py").write_text(
+        'def compute_tax(cents: int, bps: int) -> int:\n    if cents < 0 or bps < 0:\n        raise ValueError("neg")\n    return (cents * bps) // 10_000\n',
+        encoding="utf-8",
+    )
+    (s4 / "src" / "cli.py").write_text('from src.calc import compute_tax\nif __name__ == "__main__":\n    print(compute_tax(1000, 1800))\n', encoding="utf-8")
+    (s4 / "tests" / "test_calc.py").write_text("from src.calc import compute_tax\ndef test_t(): assert compute_tax(1000, 1800) == 180\n", encoding="utf-8")
+    (s4 / "Dockerfile").write_text('FROM python:3.12-slim\nUSER appuser\nCMD ["python", "-m", "src.cli"]\n', encoding="utf-8")
+    (s4 / ".github" / "workflows" / "ci.yml").write_text("on: [push]\njobs:\n  t:\n    steps:\n      - run: pytest\n", encoding="utf-8")
+    r4 = run_scan(s4, tmp_root, "s4")
+    assert r4["summary"]["total_findings"] == 0 and r4["summary"]["quality_gate"] == "PASSED"
+    print("SCENARIO 4 PASS: 0 findings, Gate PASSED")
+
+
+def test_scenario_5_and_6_adversarial_sarif(tmp_root: Path) -> None:
+    """Scenarios 5 & 6: Adversarial Torture + Git Churn + XSS Dashboard + SARIF 2.1.0 Validator."""
+    s5 = tmp_root / "s5_adv"
+    s5.mkdir(parents=True)
+    (s5 / "broken.py").write_text("def oops(:\n    pass\n", encoding="utf-8")
+    (s5 / "bin.dat").write_bytes(b"\x00\x01PNG\x00\xff")
+    (s5 / "tr.py").write_bytes("# Türkçe: şğüöçı\nVAL = 1\n".encode("cp1254"))
+    (s5 / "long.js").write_text('const a = "' + ("x" * 60000) + '";\n', encoding="utf-8")
+    (s5 / "hot.py").write_text("def f():\n    return 1\n", encoding="utf-8")
+    for cmd in (["git", "init"], ["git", "config", "user.email", "qa@e.com"], ["git", "config", "user.name", "QA"], ["git", "add", "hot.py"], ["git", "commit", "-m", "c1"]):
+        subprocess.run(cmd, cwd=str(s5), capture_output=True, check=False)
+    (s5 / "hot.py").write_text("def f():\n    return 2\n", encoding="utf-8")
+    subprocess.run(["git", "commit", "-am", "c2"], cwd=str(s5), capture_output=True, check=False)
+
+    r5 = run_scan(s5, tmp_root, "s5")
+    assert r5["_wall_sec"] < 3.0 and any(h["file"] == "hot.py" and h["git_commits"] >= 2 for h in r5["hotspots"])
+
+    r5["language"] = "tr"
+    r5["executive_summary"] = 'XSS test </script><script>alert("xss")</script>'
+    r5["semantic_findings"] = [
+        {"rule_id": "SEM-OK", "severity": "CRITICAL", "category": "SECURITY", "file": "hot.py", "line": 1, "verdict": "confirmed", "message": "Confirmed issue", "remediation": "Fix"},
+        {"rule_id": "SEM-FP", "severity": "BLOCKER", "category": "SECURITY", "file": "ghost.py", "line": 99, "verdict": "rejected_fp", "message": "Disproved FP", "remediation": "Ignore"},
+    ]
+    valid_json = tmp_root / "s5_valid.json"
+    sarif_out = tmp_root / "SONAR_AUDIT.sarif"
+    html_out = tmp_root / "SONAR_AUDIT_DASHBOARD.html"
+    valid_json.write_text(json.dumps(r5, ensure_ascii=False), encoding="utf-8")
+
+    rv = subprocess.run([sys.executable, "-B", VALIDATOR, "--input", str(valid_json), "--repo-root", str(s5), "--sarif-out", str(sarif_out)], capture_output=True, text=True, check=False)
+    assert rv.returncode == 0, f"Validator failed: {rv.stderr}"
+    sarif = json.loads(sarif_out.read_text(encoding="utf-8"))
+    assert sarif["version"] == "2.1.0" and not any(res["ruleId"] == "SEM-FP" for res in sarif["runs"][0]["results"])
+
+    # Reject hallucinated active finding path
+    bad_data = json.loads(json.dumps(r5))
+    bad_data["semantic_findings"] = [{"rule_id": "HALLUCINATED", "severity": "CRITICAL", "category": "SECURITY", "file": "does_not_exist.py", "line": 1, "verdict": "confirmed", "message": "Fake"}]
+    bad_json = tmp_root / "s5_bad.json"
+    bad_json.write_text(json.dumps(bad_data), encoding="utf-8")
+    rb = subprocess.run([sys.executable, "-B", VALIDATOR, "--input", str(bad_json), "--repo-root", str(s5)], capture_output=True, text=True, check=False)
+    assert rb.returncode != 0, "Validator must reject hallucinated nonexistent file!"
+
+    rd = subprocess.run([sys.executable, "-B", DASHBOARD, "--input", str(valid_json), "--output", str(html_out)], capture_output=True, text=True, check=False)
+    assert rd.returncode == 0
+    ht = html_out.read_text(encoding="utf-8")
+    assert "</script><script>alert" not in ht and "surfaceSection" in ht
+    print("SCENARIO 5 & 6 PASS: Adversarial + Git Churn + XSS HTML + SARIF 2.1.0 + Hallucination Guard")
+
+
+def test_scenario_7_and_8_self_audit_and_packaging(tmp_root: Path) -> None:
+    """Scenarios 7 & 8: Full Repo Self-Audit + Claude.ai Spec/ZIP/Parity."""
+    r_skill = run_scan(SKILL_DIR, tmp_root, "s7_skill")
+    assert r_skill["summary"]["total_findings"] == 0, f"Skill self-audit findings: {r_skill['findings']}"
+    assert r_skill["summary"]["quality_gate"] == "PASSED"
+
+    r_repo = run_scan(REPO_ROOT, tmp_root, "s7_repo")
+    assert r_repo["summary"]["total_findings"] == 0, f"Repo self-audit findings: {r_repo['findings']}"
+    assert r_repo["summary"]["quality_gate"] == "PASSED"
+
+    raw = (SKILL_DIR / "SKILL.md").read_bytes()
+    assert not raw.startswith(b"\xef\xbb\xbf")
+    txt = raw.decode("utf-8")
+    m = re.match(r"^---\r?\n(.*?)\r?\n---", txt, re.DOTALL)
+    assert m and "<" not in m.group(1) and ">" not in m.group(1)
+    for ref_rel in re.findall(r"(?:scripts|references)/[A-Za-z0-9_.-]+", txt):
+        assert (SKILL_DIR / ref_rel).exists(), f"Missing ref: {ref_rel}"
+
+    zip_path = REPO_ROOT / "dist" / "sonar-audit.zip"
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        znames = sorted(zf.namelist())
+    assert "sonar-audit/SKILL.md" in znames and all(n.startswith("sonar-audit/") and "\\" not in n and "__pycache__" not in n for n in znames)
+
+    global_skill = Path(os.environ.get("USERPROFILE", "")) / ".claude" / "skills" / "sonar-audit"
+    if global_skill.is_dir():
+        repo_files = sorted(p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+        glob_files = sorted(p.relative_to(global_skill).as_posix() for p in global_skill.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+        assert repo_files == glob_files, "Mismatch between repo skills/sonar-audit and ~/.claude/skills/sonar-audit"
+    print("SCENARIO 7 & 8 PASS: Self-Audit 0 findings (A/A/A/A PASSED), ZIP & Parity OK")
+
+
+def _force_rmtree(path: Path) -> None:
+    """Remove directory tree including read-only .git objects on Windows."""
+    if not path.exists():
+        return
+    def _clear_ro(func: Any, p: str, _exc: Any) -> None:
+        os.chmod(p, stat.S_IWRITE)
+        func(p)
+    shutil.rmtree(path, onexc=_clear_ro)
+
+
+def main() -> int:
+    tmp_root = Path(tempfile.gettempdir()) / "sonar_qa_v2"
+    _force_rmtree(tmp_root)
+    tmp_root.mkdir(parents=True)
+    try:
+        test_scenario_1_fintech(tmp_root)
+        test_scenario_2_python_fastapi(tmp_root)
+        test_scenario_3_polyglot(tmp_root)
+        test_scenario_4_golden_clean(tmp_root)
+        test_scenario_5_and_6_adversarial_sarif(tmp_root)
+        test_scenario_7_and_8_self_audit_and_packaging(tmp_root)
+        print("ALL 8 QA SCENARIOS PASSED 100%!")
+    finally:
+        _force_rmtree(tmp_root)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
