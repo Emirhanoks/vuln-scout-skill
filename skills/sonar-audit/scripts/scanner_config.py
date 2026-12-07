@@ -250,6 +250,23 @@ PYPI_IMPORT_ALIASES = {
     "attrs": "attr",
 }
 
+SAFE_SANITIZER_FUNCS = {
+    "int",
+    "float",
+    "bool",
+    "len",
+    "UUID",
+    "uuid.UUID",
+    "shlex.quote",
+    "quote",
+    "html.escape",
+    "escape",
+    "urllib.parse.quote",
+    "sanitize",
+    "sanitizeHtml",
+    "DOMPurify.sanitize",
+}
+
 MOCK_MARKERS = (
     "example",
     "changeme",

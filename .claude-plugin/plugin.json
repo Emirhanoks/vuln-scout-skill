@@ -1,7 +1,7 @@
 {
   "name": "sonar-audit",
-  "version": "2.0.0",
-  "description": "Full-stack SonarQube-style deterministic + semantic code audit, dead-code graph, AI/LLM & sharp-edge security checks, OASIS SARIF 2.1.0 export, and executive HTML dashboard skill.",
+  "version": "3.0.0",
+  "description": "Large-scale O(N) SonarQube-style deterministic + semantic code audit, intra-procedural taint & sanitizer clearing, Tarjan circular dependency & dead-code graph, OASIS SARIF 2.1.0 export, and paginated HTML dashboard skill.",
   "author": {
     "name": "Emirhanoks"
   }

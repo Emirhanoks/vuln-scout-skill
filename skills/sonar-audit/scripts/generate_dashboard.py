@@ -138,6 +138,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         </thead>
         <tbody id="findingsBody"></tbody>
       </table>
+      <div id="pagerBar" class="toolbar" style="margin-top:12px; display:none;">
+        <button class="pill" id="loadMoreBtn"></button>
+        <button class="pill" id="showAllBtn"></button>
+        <span class="sub" id="pagerMeta"></span>
+      </div>
+    </div>
+
+    <div class="section card" id="cyclesSection" style="display:none;">
+      <h2 id="cyclesHeading">Circular Dependencies</h2>
+      <div id="cyclesList"></div>
     </div>
 
     <div class="two-col section">
@@ -173,6 +183,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       dupTitle: "Kopya Kod Blokları (CPD)", hotTitle: "Risk Odakları (Hotspots)",
       langTitle: "Dil ve Satır Dağılımı", compTitle: "En Karmaşık Fonksiyonlar",
       surfTitle: "Saldırı Yüzeyi ve Kapsam Defteri (Coverage Ledger)", fpFiltered: "yanlış alarm elendi",
+      cycTitle: "Döngüsel Bağımlılıklar (Circular Dependencies)", loadMore: "Daha Fazla Yükle (+75)", showAll: "Tümünü Göster",
       roadmap: "Daha Neler Geliştirilebilir? (Yol Haritası)", quick: "Hızlı Kazanımlar (Quick Wins)",
       mid: "Orta Vadeli İyileştirmeler", strat: "Stratejik Mimari Adımlar", empty: "Kayıt bulunamadı."
     } : {
@@ -182,6 +193,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       dupTitle: "Copy-Paste Duplication (CPD)", hotTitle: "Risk Hotspots (Issues × Churn × Complexity)",
       langTitle: "Language LOC Breakdown", compTitle: "Top Complex Functions",
       surfTitle: "Attack Surface & Coverage Ledger", fpFiltered: "disproved false positives filtered",
+      cycTitle: "Circular Dependencies", loadMore: "Load More (+75)", showAll: "Show All",
       roadmap: "What Else Can Be Improved? (Roadmap)", quick: "Quick Wins",
       mid: "Mid-Term Refactors", strat: "Strategic Improvements", empty: "No entries found."
     };
@@ -194,7 +206,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     gateEl.className = "gate gate-" + gate;
 
     const fws = (DATA.frameworks || []).join(" · ") || "Generic";
-    document.getElementById("metaLine").textContent = `${DATA.target_path || ""} · ${fws}`;
+    const bdiff = s.baseline_diff ? ` · Baseline: +${s.baseline_diff.new_findings} new / ${s.baseline_diff.resolved_findings} resolved` : "";
+    document.getElementById("metaLine").textContent = `${DATA.target_path || ""} · ${fws}${bdiff}`;
 
     if (DATA.executive_summary) {
       const es = document.getElementById("execSummaryCard");
@@ -258,8 +271,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     let activeSev = "ALL";
     let activeCat = null;
+    let visibleLimit = 75;
     const tbody = document.getElementById("findingsBody");
     const searchBox = document.getElementById("searchBox");
+    const pagerBar = document.getElementById("pagerBar");
+    const loadMoreBtn = document.getElementById("loadMoreBtn");
+    const showAllBtn = document.getElementById("showAllBtn");
+    const pagerMeta = document.getElementById("pagerMeta");
+    loadMoreBtn.textContent = L.loadMore;
+    showAllBtn.textContent = L.showAll;
 
     function renderFindings() {
       const q = searchBox.value.trim().toLowerCase();
@@ -274,11 +294,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         return true;
       });
       if (!filtered.length) {
+        pagerBar.style.display = "none";
         const tr = document.createElement("tr");
         const td = document.createElement("td"); td.colSpan = 4; td.className = "empty"; td.textContent = L.empty;
         tr.appendChild(td); tbody.appendChild(tr); return;
       }
-      filtered.forEach(f => {
+      const slice = filtered.slice(0, visibleLimit);
+      pagerBar.style.display = filtered.length > visibleLimit ? "flex" : "none";
+      pagerMeta.textContent = `${slice.length} / ${filtered.length}`;
+      slice.forEach(f => {
         const tr = document.createElement("tr");
         const td1 = document.createElement("td");
         const sev = document.createElement("span"); sev.className = "sev sev-" + f.severity; sev.textContent = f.severity;
@@ -308,8 +332,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       });
     }
 
-    document.querySelectorAll(".pill").forEach(btn => {
+    document.querySelectorAll(".pill[data-sev], .pill[data-cat]").forEach(btn => {
       btn.addEventListener("click", () => {
+        visibleLimit = 75;
         if (btn.dataset.sev) {
           activeSev = btn.dataset.sev;
           document.querySelectorAll(".pill[data-sev]").forEach(b => b.classList.remove("active"));
@@ -327,7 +352,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         renderFindings();
       });
     });
-    searchBox.addEventListener("input", renderFindings);
+    loadMoreBtn.addEventListener("click", () => { visibleLimit += 75; renderFindings(); });
+    showAllBtn.addEventListener("click", () => { visibleLimit = allFindings.length + 1; renderFindings(); });
+    searchBox.addEventListener("input", () => { visibleLimit = 75; renderFindings(); });
     renderFindings();
 
     function fillList(id, items, renderFn) {
@@ -383,6 +410,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const m = document.createElement("div"); m.style.color = "#93a4c3";
         m.textContent = `${u.file_count} files · ${u.entrypoints} entrypoints · ${(u.surfaces || []).join(", ") || "core"} · ${u.review_status}`;
         box.append(c, m);
+      });
+    }
+
+    const cycs = DATA.architecture_cycles || [];
+    if (cycs.length) {
+      document.getElementById("cyclesSection").style.display = "block";
+      document.getElementById("cyclesHeading").textContent = `${L.cycTitle} (${cycs.length})`;
+      fillList("cyclesList", cycs, (box, cyc) => {
+        const c = document.createElement("code"); c.textContent = cyc.chain;
+        box.appendChild(c);
       });
     }
 

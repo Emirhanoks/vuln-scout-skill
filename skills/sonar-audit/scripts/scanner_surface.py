@@ -7,7 +7,7 @@ import re
 from collections import defaultdict
 from typing import Any, Dict, List, Set, Tuple
 
-from scanner_config import CODE_LANGS, is_test_path
+from scanner_config import CODE_LANGS
 
 ROUTE_PATTERNS = (
     re.compile(r"""@(?:app|router|bp)\.(?:get|post|put|delete|patch|route)\s*\("""),
@@ -26,7 +26,7 @@ SURFACE_SIGNATURES: Tuple[Tuple[str, re.Pattern[str]], ...] = (
 )
 
 
-def _detect_file_surfaces(rel_path: str, lang: str, text: str) -> Tuple[int, Set[str]]:
+def detect_file_surfaces(rel_path: str, lang: str, text: str) -> Tuple[int, Set[str]]:
     """Count entrypoints and classify security-relevant surfaces for one file."""
     surfaces: Set[str] = set()
     entrypoints = sum(len(pat.findall(text)) for pat in ROUTE_PATTERNS)
@@ -44,43 +44,31 @@ def _detect_file_surfaces(rel_path: str, lang: str, text: str) -> Tuple[int, Set
 
 
 def _unit_key(rel_path: str) -> str:
-    """Group files into logical module units by top 2 path segments."""
     parts = rel_path.replace("\\", "/").split("/")
     if len(parts) <= 1:
         return "(root)"
-    if len(parts) == 2:
-        return parts[0]
-    return f"{parts[0]}/{parts[1]}"
+    return parts[0] if len(parts) == 2 else f"{parts[0]}/{parts[1]}"
 
 
 def _risk_tier_for_surfaces(entrypoints: int, surfaces: Set[str]) -> str:
-    high_surfaces = {"auth_session", "payments_webhooks", "ai_llm_agent", "http_api"}
-    if entrypoints > 0 or (surfaces & high_surfaces):
+    if entrypoints > 0 or (surfaces & {"auth_session", "payments_webhooks", "ai_llm_agent", "http_api"}):
         return "HIGH"
-    if surfaces & {"db_persistence", "infra_ci"}:
-        return "MEDIUM"
-    return "LOW"
+    return "MEDIUM" if (surfaces & {"db_persistence", "infra_ci"}) else "LOW"
 
 
-def build_surface_and_ledger(
-    rel_files: List[str],
-    contents: Dict[str, str],
-    file_langs: Dict[str, str],
-    file_lines_map: Dict[str, List[str]],
-) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
-    """Build attack-surface summary and per-unit coverage ledger."""
+def build_surface_and_ledger(records: List[Dict[str, Any]]) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """Build attack-surface summary and coverage ledger from compact FileScanRecords."""
     units: Dict[str, Dict[str, Any]] = defaultdict(
         lambda: {"files": [], "code_loc": 0, "entrypoints": 0, "surfaces": set()}
     )
     total_ep = api_routes = ai_surfaces = auth_pay = 0
 
-    for rel in rel_files:
-        lang = file_langs.get(rel, "Other")
+    for rec in records:
+        rel, lang = rec["rel_path"], rec["lang"]
         is_infra = lang == "Dockerfile" or rel.replace("\\", "/").startswith(".github/workflows/")
-        if (lang not in CODE_LANGS and not is_infra) or is_test_path(rel):
+        if (lang not in CODE_LANGS and not is_infra) or rec["is_test"]:
             continue
-        text = contents[rel]
-        ep, surfs = _detect_file_surfaces(rel, lang, text)
+        ep, surfs = rec["surface_info"]
         total_ep += ep
         api_routes += 1 if "http_api" in surfs else 0
         ai_surfaces += 1 if "ai_llm_agent" in surfs else 0
@@ -89,7 +77,7 @@ def build_surface_and_ledger(
         ukey = _unit_key(rel)
         u = units[ukey]
         u["files"].append(rel)
-        u["code_loc"] += len([ln for ln in file_lines_map.get(rel, []) if ln.strip()])
+        u["code_loc"] += rec["loc"][0]
         u["entrypoints"] += ep
         u["surfaces"].update(surfs)
 
@@ -111,12 +99,11 @@ def build_surface_and_ledger(
         })
 
     ledger.sort(key=lambda x: ({"HIGH": 0, "MEDIUM": 1, "LOW": 2}[x["risk_tier"]], -x["entrypoints"], x["unit_id"]))
-    summary = {
+    return {
         "total_entrypoints": total_ep,
         "api_route_files": api_routes,
         "ai_llm_files": ai_surfaces,
         "auth_payment_files": auth_pay,
         "total_units": len(ledger),
         "high_risk_units": high_units,
-    }
-    return summary, ledger
+    }, ledger

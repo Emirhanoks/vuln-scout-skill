@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""8-Scenario QA, SARIF, Self-Audit & Package Integrity Suite for sonar-audit."""
+"""10-Scenario QA, Taint, Tarjan SCC, Scale, SARIF & Self-Audit Suite for sonar-audit."""
 
 from __future__ import annotations
 
@@ -23,14 +23,12 @@ VALIDATOR = str(SKILL_DIR / "scripts" / "validate_and_export.py")
 DASHBOARD = str(SKILL_DIR / "scripts" / "generate_dashboard.py")
 
 
-def run_scan(repo_dir: Path, tmp_root: Path, name: str) -> Dict[str, Any]:
+def run_scan(repo_dir: Path, tmp_root: Path, name: str, extra_args: list[str] | None = None) -> Dict[str, Any]:
     """Execute sonar_scanner.py and return parsed JSON output with wall time."""
     out_json = tmp_root / f"{name}.json"
+    cmd = [sys.executable, "-B", SCANNER, str(repo_dir), "--json-out", str(out_json), *(extra_args or [])]
     t0 = time.time()
-    res = subprocess.run(
-        [sys.executable, "-B", SCANNER, str(repo_dir), "--json-out", str(out_json)],
-        capture_output=True, text=True, check=False,
-    )
+    res = subprocess.run(cmd, capture_output=True, text=True, check=False)
     dt = round(time.time() - t0, 3)
     assert res.returncode == 0, f"{name} scanner failed: {res.stderr}"
     data = json.loads(out_json.read_text(encoding="utf-8"))
@@ -103,7 +101,9 @@ def test_scenario_1_fintech(tmp_root: Path) -> None:
     )
     (s1 / "app" / "api" / "pay" / "route.ts").write_text("export async function POST(req: Request) { return Response.json({ ok: true }); }\n", encoding="utf-8")
     (s1 / "Dockerfile").write_text('FROM node:latest\nRUN chmod 777 /app\nCMD ["node", "server.js"]\n', encoding="utf-8")
-    (s1 / ".github" / "workflows" / "ci.yml").write_text('on: pull_request_target\njobs:\n  b:\n    steps:\n      - run: echo "${{ github.event.pull_request.title }}"\n', encoding="utf-8")
+    (s1 / ".github" / "workflows" / "ci.yml").write_text(
+        'on: pull_request_target\njobs:\n  b:\n    steps:\n      - run: echo "${{ github.event.pull_request.title }}"\n', encoding="utf-8"
+    )
 
     r1 = run_scan(s1, tmp_root, "s1")
     rules = {f["rule_id"] for f in r1["findings"]}
@@ -213,7 +213,7 @@ def test_scenario_4_golden_clean(tmp_root: Path) -> None:
 
 
 def test_scenario_5_and_6_adversarial_sarif(tmp_root: Path) -> None:
-    """Scenarios 5 & 6: Adversarial Torture + Git Churn + XSS Dashboard + SARIF 2.1.0 Validator."""
+    """Scenarios 5 & 6: Adversarial Torture + Git Churn + XSS Dashboard + SARIF 2.1.0."""
     s5 = tmp_root / "s5_adv"
     s5.mkdir(parents=True)
     (s5 / "broken.py").write_text("def oops(:\n    pass\n", encoding="utf-8")
@@ -245,7 +245,6 @@ def test_scenario_5_and_6_adversarial_sarif(tmp_root: Path) -> None:
     sarif = json.loads(sarif_out.read_text(encoding="utf-8"))
     assert sarif["version"] == "2.1.0" and not any(res["ruleId"] == "SEM-FP" for res in sarif["runs"][0]["results"])
 
-    # Reject hallucinated active finding path
     bad_data = json.loads(json.dumps(r5))
     bad_data["semantic_findings"] = [{"rule_id": "HALLUCINATED", "severity": "CRITICAL", "category": "SECURITY", "file": "does_not_exist.py", "line": 1, "verdict": "confirmed", "message": "Fake"}]
     bad_json = tmp_root / "s5_bad.json"
@@ -256,7 +255,7 @@ def test_scenario_5_and_6_adversarial_sarif(tmp_root: Path) -> None:
     rd = subprocess.run([sys.executable, "-B", DASHBOARD, "--input", str(valid_json), "--output", str(html_out)], capture_output=True, text=True, check=False)
     assert rd.returncode == 0
     ht = html_out.read_text(encoding="utf-8")
-    assert "</script><script>alert" not in ht and "surfaceSection" in ht
+    assert "</script><script>alert" not in ht and "surfaceSection" in ht and "pagerBar" in ht
     print("SCENARIO 5 & 6 PASS: Adversarial + Git Churn + XSS HTML + SARIF 2.1.0 + Hallucination Guard")
 
 
@@ -291,8 +290,71 @@ def test_scenario_7_and_8_self_audit_and_packaging(tmp_root: Path) -> None:
     print("SCENARIO 7 & 8 PASS: Self-Audit 0 findings (A/A/A/A PASSED), ZIP & Parity OK")
 
 
+def test_scenario_9_taint_cycles_barrels_baseline(tmp_root: Path) -> None:
+    """Scenario 9: Intra-Procedural Taint, Sanitizer Clearing, Tarjan SCC, Barrels, --baseline & --exclude."""
+    s9 = tmp_root / "s9_taint_cycles"
+    for sub in ("packages/ui/src", "src", "ignored_dir"):
+        (s9 / sub).mkdir(parents=True)
+    (s9 / "packages" / "ui" / "package.json").write_text(json.dumps({"name": "@acme/ui", "main": "./src/index.ts"}), encoding="utf-8")
+    (s9 / "packages" / "ui" / "src" / "index.ts").write_text('export * from "./Button";\n', encoding="utf-8")
+    (s9 / "packages" / "ui" / "src" / "Button.tsx").write_text(
+        'import React from "react";\nexport function Btn({ bio }: { bio: string }) { return <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(bio) }} />; }\n',
+        encoding="utf-8",
+    )
+    (s9 / "src" / "a.ts").write_text('import { b } from "./b";\nexport function a() { return b(); }\n', encoding="utf-8")
+    (s9 / "src" / "b.ts").write_text('import { c } from "./c";\nexport function b() { return c(); }\n', encoding="utf-8")
+    (s9 / "src" / "c.ts").write_text('import { a } from "./a";\nexport function c() { return a(); }\n', encoding="utf-8")
+    (s9 / "src" / "api.ts").write_text(
+        'export async function handle(db: any, req: any) {\n'
+        '  const { url } = req.query;\n'
+        '  const q = `SELECT * FROM users WHERE name = ${req.body.name}`;\n'
+        '  await db.query(q);\n'
+        '  return fetch(url);\n}\n',
+        encoding="utf-8",
+    )
+    (s9 / "src" / "worker.py").write_text(
+        'def run(cursor, uid, limit):\n'
+        '    q = f"SELECT * FROM t WHERE id = {uid}"\n'
+        '    cursor.execute(q)\n'
+        '    cursor.execute(f"SELECT * FROM t LIMIT {int(limit)}")\n',
+        encoding="utf-8",
+    )
+    (s9 / "ignored_dir" / "noise.py").write_text("eval(input())\n", encoding="utf-8")
+
+    r_base = run_scan(s9, tmp_root, "s9_base", ["--exclude", "ignored_dir/*"])
+    pairs = {(f["rule_id"], f["file"]) for f in r_base["findings"]}
+    assert ("SEC-SQLI-INTERP", "src/api.ts") in pairs and ("SEC-SSRF", "src/api.ts") in pairs
+    assert len([f for f in r_base["findings"] if f["rule_id"] == "SEC-PY-SQLI"]) == 1
+    assert ("SEC-XSS-SINK", "packages/ui/src/Button.tsx") not in pairs
+    assert ("DEAD-ORPHAN-FILE", "packages/ui/src/Button.tsx") not in pairs
+    assert not any(f["file"].startswith("ignored_dir/") for f in r_base["findings"])
+    assert r_base["summary"]["circular_dependencies"] >= 1
+
+    # Add new finding and test --baseline diff
+    (s9 / "src" / "extra.py").write_text("eval(x)\n", encoding="utf-8")
+    r_diff = run_scan(s9, tmp_root, "s9_diff", ["--exclude", "ignored_dir/*", "--baseline", str(tmp_root / "s9_base.json")])
+    assert r_diff["summary"]["baseline_diff"]["new_findings"] >= 1
+    print("SCENARIO 9 PASS: Taint + Sanitizer + Tarjan SCC + Barrel + --exclude + --baseline OK")
+
+
+def test_scenario_10_scale_throughput(tmp_root: Path) -> None:
+    """Scenario 10: 500-File / ~50,000-LOC Scale Throughput Regression (< 4.0s)."""
+    s10 = tmp_root / "s10_scale"
+    body_py = "\n".join(f"    acc += (val * {i}) % 97" for i in range(1, 30))
+    body_ts = "\n".join(f"  acc += (val * {i}) % 97;" for i in range(1, 30))
+    for i in range(250):
+        d = s10 / f"pkg_{i // 50}"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"mod_{i}.py").write_text(f"def fn_{i}_a(val: int) -> int:\n    acc = val\n{body_py}\n    return acc\n" * 3, encoding="utf-8")
+        (d / f"comp_{i}.ts").write_text(f"export function fn_{i}_b(val: number): number {{\n  let acc = val;\n{body_ts}\n  return acc;\n}}\n" * 3, encoding="utf-8")
+
+    r10 = run_scan(s10, tmp_root, "s10")
+    assert r10["summary"]["files_scanned"] == 500 and r10["summary"]["code_loc"] >= 45000
+    assert r10["_wall_sec"] < 4.0, f"500-file throughput regression: {r10['_wall_sec']}s"
+    print(f"SCENARIO 10 PASS: {r10['summary']['files_scanned']} files / {r10['summary']['code_loc']} LOC in {r10['_wall_sec']}s")
+
+
 def _force_rmtree(path: Path) -> None:
-    """Remove directory tree including read-only .git objects on Windows."""
     if not path.exists():
         return
 
@@ -307,7 +369,7 @@ def _force_rmtree(path: Path) -> None:
 
 
 def main() -> int:
-    tmp_root = Path(tempfile.gettempdir()) / "sonar_qa_v2"
+    tmp_root = Path(tempfile.gettempdir()) / "sonar_qa_v3"
     _force_rmtree(tmp_root)
     tmp_root.mkdir(parents=True)
     try:
@@ -317,7 +379,9 @@ def main() -> int:
         test_scenario_4_golden_clean(tmp_root)
         test_scenario_5_and_6_adversarial_sarif(tmp_root)
         test_scenario_7_and_8_self_audit_and_packaging(tmp_root)
-        print("ALL 8 QA SCENARIOS PASSED 100%!")
+        test_scenario_9_taint_cycles_barrels_baseline(tmp_root)
+        test_scenario_10_scale_throughput(tmp_root)
+        print("ALL 10 QA SCENARIOS PASSED 100%!")
     finally:
         _force_rmtree(tmp_root)
     return 0

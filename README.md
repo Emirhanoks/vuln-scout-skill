@@ -10,7 +10,7 @@
 [![OASIS SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-f59e0b.svg)](#standalone-cli--sarif-export)
 [![Claude Code & Claude.ai](https://img.shields.io/badge/Claude-Code%20%7C%20Desktop%20%7C%20Web-7c3aed.svg)](#installation)
 
-*A SonarQube-grade deterministic + agentic code audit skill for Claude Code, Claude Desktop, and Claude.ai — zero external servers, zero `pip install`, verified `file:line` findings, dead-code graph, OASIS SARIF 2.1.0 export, interactive HTML dashboard, and an actionable **"What Else Can Be Improved?"** roadmap.*
+*A large-scale, linear-time `O(N)` SonarQube-grade deterministic + agentic code audit skill for Claude Code, Claude Desktop, and Claude.ai — zero external servers, zero `pip install`, intra-procedural taint & sanitizer clearing, Tarjan circular-dependency detection, OASIS SARIF 2.1.0 export, paginated HTML dashboard, and an actionable **"What Else Can Be Improved?"** roadmap.*
 
 </div>
 
@@ -20,7 +20,7 @@
 
 Most AI code-review skills either rely on prompts alone (causing hallucinated line numbers and missed vulnerabilities) or focus solely on AppSec while ignoring dead code, copy-paste duplication, technical debt, and architectural improvements. **`sonar-audit` v2.0.0** unifies:
 
-1. **Deterministic Python 3.8+ Static Analysis (`sonar_scanner.py`)**: Real Python AST cognitive complexity & taint checks, multi-language SAST, Shannon-entropy secret scanning, cross-repo dead-code & dependency graph, 12-line rolling CPD duplication, Git churn hotspots, and SQALE debt calculation.
+1. **Linear-Time `O(N)` Streaming Static Analysis (`sonar_scanner.py`)**: Multi-threaded file scanning (~40,000 LOC/s) with streaming memory diet, Python AST cognitive complexity & intra-procedural taint + sanitizer clearing (`int()`, `shlex.quote()`, `DOMPurify.sanitize()`), multi-language SAST, Shannon-entropy secret scanning, barrel-aware dead-code graph, Tarjan SCC circular dependency detection (`ARCH-CIRCULAR-DEP`), 12-line CPD duplication, Git churn hotspots, and SQALE debt calculation.
 2. **Attack-Surface & Coverage Ledger (`scanner_surface.py`)**: Maps HTTP/API routes, auth/payments, AI/LLM endpoints, and Infra/CI into `HIGH`/`MEDIUM`/`LOW` units so semantic review tracks 100% coverage.
 3. **AI/LLM & Sharp-Edges Defense**: Catches OWASP LLM01/LLM05 flaws (system-prompt injection, unsafe LLM output execution) and fail-open defaults (`process.env.JWT_SECRET || "dev"`, `os.getenv("SECRET", "fallback")`, mass assignment, open redirect).
 4. **4-Gate Refuter Protocol (`fp-check`) & SARIF 2.1.0 Validator (`validate_and_export.py`)**: Disproves false positives (`confirmed` / `needs_verification` / `rejected_fp`), verifies every `file:line` claim against disk, and exports GitHub Code Scanning & SonarQube-compatible SARIF 2.1.0.
@@ -30,16 +30,31 @@ Most AI code-review skills either rely on prompts alone (causing hallucinated li
 
 ## Comparison Matrix
 
-| Capability | `sonar-audit` v2.0.0 | Security-Only Skills | External SonarQube Server |
+| Capability | `sonar-audit` v3.0.0 | Security-Only Skills | External SonarQube Server |
 | :--- | :---: | :---: | :---: |
 | Zero external server / Docker required | ✅ | ✅ | ❌ |
+| Linear-time `O(N)` streaming + Tarjan SCC cycles | ✅ | ❌ | ✅ |
+| Intra-procedural taint + sanitizer clearing | ✅ | Partial | ✅ |
 | Security SAST + Secrets + AI/LLM + Sharp-Edges | ✅ | ✅ | Partial |
-| Dead / Unused Code, Orphan Files & PyPI/npm Deps | ✅ | ❌ | Partial |
+| Dead / Unused Code, Barrel Exports & PyPI/npm Deps | ✅ | ❌ | Partial |
 | Copy-Paste Duplication (CPD) & Cognitive Complexity | ✅ | ❌ | ✅ |
 | Attack-Surface Coverage Ledger + Refuter `fp-check` | ✅ | ✅ | ❌ |
-| SQALE Debt & `A–E` Quality Gate | ✅ | ❌ | ✅ |
-| OASIS SARIF 2.1.0 + Offline HTML Dashboard | ✅ | Partial | SARIF via plugin |
+| SQALE Debt, `--baseline` Diff & `A–E` Quality Gate | ✅ | ❌ | ✅ |
+| OASIS SARIF 2.1.0 + Paginated Offline HTML Dashboard | ✅ | Partial | SARIF via plugin |
 | Actionable **"What Else Can Be Improved?"** Roadmap | ✅ | ❌ | ❌ |
+
+---
+
+## Large-Scale Benchmarks (Real OSS & Monorepo)
+
+Benchmarked with Python 3.13 standard library only (zero external packages):
+
+| Codebase | Files | Code LOC | Wall Time | Key Observations |
+| :--- | :---: | :---: | :---: | :--- |
+| **Synthetic Enterprise Monorepo** *(TS + Python)* | **2,001** | **195,342** | **4.93 s** | ~40k LOC/s, 1 Tarjan cycle, variable taint & barrel protection verified |
+| **[fastapi/fastapi](https://github.com/fastapi/fastapi)** | **3,101** | **290,389** | **7.34 s** | Zero `CI-GHA-INJECTION` false positives, full AST + CPD + cycle mapping |
+| **[pallets/flask](https://github.com/pallets/flask)** | **231** | **27,184** | **0.66 s** | Detected `flask/__init__.py <-> app.py` cycle, `app.py` god file, complexity hotspots |
+| **[expressjs/express](https://github.com/expressjs/express)** | **216** | **20,666** | **0.36 s** | `PASSED` Quality Gate (`A/A/A/A`), zero false positives |
 
 ---
 
@@ -100,10 +115,16 @@ Natural prompt examples:
 You can run the bundled Python 3.8+ engine directly in CI or locally without any `pip install`:
 
 ```bash
-# 1. Run deterministic scan + attack-surface coverage ledger
+# 1. Run deterministic scan + attack-surface coverage ledger (supports --exclude, --git-base, --baseline)
 python skills/sonar-audit/scripts/sonar_scanner.py . \
   --json-out audit.json \
   --md-out SONAR_AUDIT_RAW.md
+
+# Optional PR-diff / baseline mode:
+python skills/sonar-audit/scripts/sonar_scanner.py . \
+  --git-base origin/main \
+  --baseline previous_audit.json \
+  --json-out pr_audit.json
 
 # 2. Validate file:line claims against disk and export OASIS SARIF 2.1.0
 python skills/sonar-audit/scripts/validate_and_export.py \

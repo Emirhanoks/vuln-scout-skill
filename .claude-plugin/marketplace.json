@@ -4,14 +4,14 @@
     "name": "Emirhanoks"
   },
   "metadata": {
-    "version": "2.0.0",
-    "description": "SonarQube-grade deterministic + agentic security, dead-code, quality gate, SARIF & executive roadmap skill for Claude Code, Claude Desktop, and Claude.ai"
+    "version": "3.0.0",
+    "description": "Large-scale O(N) SonarQube-grade deterministic + agentic security, dead-code, circular dependency, quality gate, SARIF 2.1.0 & executive roadmap skill for Claude Code, Claude Desktop, and Claude.ai"
   },
   "plugins": [
     {
       "name": "sonar-audit",
-      "version": "2.0.0",
-      "description": "Full-stack SonarQube-style deterministic + semantic code audit, dead-code graph, AI/LLM & sharp-edge security checks, OASIS SARIF 2.1.0 export, and executive HTML dashboard skill.",
+      "version": "3.0.0",
+      "description": "Large-scale O(N) SonarQube-style deterministic + semantic code audit, intra-procedural taint & sanitizer clearing, Tarjan circular dependency & dead-code graph, OASIS SARIF 2.1.0 export, and paginated HTML dashboard skill.",
       "author": {
         "name": "Emirhanoks"
       },

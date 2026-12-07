@@ -149,7 +149,7 @@ def build_sarif(data: Dict[str, Any]) -> Dict[str, Any]:
             "tool": {
                 "driver": {
                     "name": "sonar-audit",
-                    "version": "2.0.0",
+                    "version": "3.0.0",
                     "informationUri": "https://github.com/Emirhanoks/vuln-scout-skill",
                     "rules": list(rules_map.values()),
                 }

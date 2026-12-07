@@ -10,7 +10,7 @@
 [![OASIS SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-f59e0b.svg)](#ba%C4%9F%C4%B1ms%C4%B1z-cli-ve-sarif-%C3%A7%C4%B1kt%C4%B1s%C4%B1)
 [![Claude Code & Claude.ai](https://img.shields.io/badge/Claude-Code%20%7C%20Desktop%20%7C%20Web-7c3aed.svg)](#kurulum)
 
-*Harici SonarQube sunucusu veya `pip install` gerektirmeden Claude Code, Claude Desktop ve Claude.ai içinde çalışan; deterministik Python tarama motoru, ölü kod grafiği, AI/LLM güvenlik denetimi, OASIS SARIF 2.1.0 çıktısı, interaktif HTML yönetici panosu ve **"Daha Neler Geliştirilebilir?"** yol haritası sunan denetim skill'i.*
+*Harici SonarQube sunucusu veya `pip install` gerektirmeden tekil modüllerden 3.000+ dosyalık dev monorepolara kadar lineer `O(N)` hızda çalışan; değişken içi taint takibi, Tarjan döngüsel bağımlılık analizi, ölü kod/barrel grafiği, AI/LLM güvenlik denetimi, OASIS SARIF 2.1.0 çıktısı, sayfalamalı HTML yönetici panosu ve **"Daha Neler Geliştirilebilir?"** yol haritası sunan denetim skill'i.*
 
 </div>
 
@@ -20,11 +20,22 @@
 
 Mevcut AI inceleme skill'lerinin çoğu ya yalnızca prompt talimatlarından oluşur (yanlış satır numarası ve sahte alarm üretir) ya da sadece siber güvenliğe odaklanıp ölü kodları, kopya kod bloklarını ve mimari borcu görmezden gelir. **`sonar-audit` v2.0.0**, kurumsal denetim araçlarının en güçlü yanlarını tek pakette birleştirir:
 
-1. **Deterministik Python 3.8+ Statik Analiz Motoru (`sonar_scanner.py`)**: Gerçek Python AST bilişsel karmaşıklık (Cognitive Complexity) ve veri akışı kontrolleri, çok dilli SAST, Shannon entropi gizli anahtar tarayıcısı, çapraz repo ölü kod ve bağımlılık grafiği, 12 satırlık kopya kod (CPD) tespiti, Git churn risk odakları ve SQALE teknik borç hesabı.
+1. **Lineer `O(N)` Çok Çekirdekli Statik Analiz Motoru (`sonar_scanner.py`)**: ~40.000 satır/sn hızında bellek dostu tarama, Python AST bilişsel karmaşıklık ve sanitizer temizlemeli (`int()`, `shlex.quote()`, `DOMPurify.sanitize()`) değişken içi taint takibi, çok dilli SAST, Shannon entropi gizli anahtar tarayıcısı, barrel farkındalıklı ölü kod grafiği, Tarjan SCC döngüsel bağımlılık tespiti (`ARCH-CIRCULAR-DEP`), 12 satırlık CPD kopya kod analizi, Git churn risk odakları ve SQALE teknik borç hesabı.
 2. **Saldırı Yüzeyi ve Kapsam Defteri (`scanner_surface.py`)**: API route'larını, auth/ödeme noktalarını, AI/LLM uçlarını ve Docker/CI dosyalarını `HIGH` / `MEDIUM` / `LOW` birimlere ayırarak hiçbir modülün atlanmamasını sağlar.
 3. **AI/LLM ve Sharp-Edges Koruması**: OWASP LLM01/LLM05 açıklarını (sistem prompt enjeksiyonu, LLM çıktısının `eval`/`exec`/SQL'e verilmesi) ve sessizce fail-open kalan varsayılanları (`process.env.JWT_SECRET || "dev"`, `os.getenv("SECRET", "fallback")`, mass assignment, open redirect) yakalar.
 4. **4 Kapılı Yanlış Pozitif Eleme (`fp-check`) & SARIF 2.1.0 (`validate_and_export.py`)**: Her `CRITICAL`/`BLOCKER` bulguyu 4 kapıdan geçirip `confirmed` / `needs_verification` / `rejected_fp` olarak etiketler, her `dosya:satır` iddiasını diskte doğrular ve GitHub Code Scanning / SonarQube uyumlu SARIF 2.1.0 çıktısı üretir.
 5. **İnteraktif HTML Yönetici Panosu (`generate_dashboard.py`)**: İnternet bağlantısına ihtiyaç duymayan, filtrelemeli ve `Ctrl+P` PDF çıktısına uygun **SonarQube tarzı `SONAR_AUDIT_DASHBOARD.html`** oluşturur.
+
+---
+
+## Yüksek Ölçekli Performans Testleri (Gerçek Açık Kaynak & Monorepo)
+
+| Kod Tabanı | Dosya | Kod Satırı | Süre | Öne Çıkan Gözlemler |
+| :--- | :---: | :---: | :---: | :--- |
+| **Sentetik Kurumsal Monorepo** *(TS + Python)* | **2.001** | **195.342** | **4.93 sn** | ~40k satır/sn, Tarjan döngüsü, taint ve barrel koruması doğrulandı |
+| **[fastapi/fastapi](https://github.com/fastapi/fastapi)** | **3.101** | **290.389** | **7.34 sn** | Sıfır `CI-GHA-INJECTION` yanlış alarmı, tam AST + CPD + döngü haritası |
+| **[pallets/flask](https://github.com/pallets/flask)** | **231** | **27.184** | **0.66 sn** | `flask/__init__.py <-> app.py` döngüsü ve karmaşıklık odakları yakalandı |
+| **[expressjs/express](https://github.com/expressjs/express)** | **216** | **20.666** | **0.36 sn** | `PASSED` Quality Gate (`A/A/A/A`), sıfır sahte pozitif |
 
 ---
 
