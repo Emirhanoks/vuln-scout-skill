@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""15-Scenario QA, Taint, Tarjan SCC, Scale, Regressions, SARIF, Corporate UI & Self-Audit Suite for vuln-scout."""
+"""16-Scenario QA, Taint, Tarjan SCC, Scale, Regressions, SARIF, Corporate UI & Self-Audit Suite for vuln-scout."""
 
 from __future__ import annotations
 
@@ -89,7 +89,7 @@ def test_scenario_1_fintech(tmp_root: Path) -> None:
         (s1 / sub).mkdir(parents=True)
     (s1 / "package.json").write_text(json.dumps({
         "name": "fintech-shop",
-        "dependencies": {"next": "14.2.0", "react": "18.3.0", "express": "4.19.0", "prisma": "5.10.0", "zod": "3.22.0", "leftover-unused-sdk": "1.0.0"},
+        "dependencies": {"next": "14.3.0", "react": "18.3.0", "express": "4.19.0", "prisma": "5.10.0", "zod": "3.22.0", "leftover-unused-sdk": "1.0.0"},
     }), encoding="utf-8")
     (s1 / ".env.example").write_text(f'STRIPE_KEY={"sk_live_" + "example_placeholder_12345"}\n', encoding="utf-8")
     _write_s1_ts_files(s1)
@@ -450,7 +450,7 @@ def test_scenario_11_realworld_monorepo_regressions(tmp_root: Path) -> None:
 
 
 def test_scenario_12_brand_consistency_and_corporate_ui(tmp_root: Path) -> None:
-    """Scenario 12: Brand Unification, Zero Emojis, SARIF v4.2.0 & Corporate Dashboard Integrity."""
+    """Scenario 12: Brand Unification, Zero Emojis, SARIF v4.3.0 & Corporate Dashboard Integrity."""
     legacy_pat = re.compile(r"sonar-audit|sonar_scanner|SONAR_AUDIT_|ikportal", re.IGNORECASE)
     emoji_pat = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
     checked_paths = [
@@ -475,12 +475,12 @@ def test_scenario_12_brand_consistency_and_corporate_ui(tmp_root: Path) -> None:
 
     sarif = json.loads((tmp_root / "VULN_SCOUT.sarif").read_text(encoding="utf-8"))
     driver = sarif["runs"][0]["tool"]["driver"]
-    assert driver["name"] == "vuln-scout" and driver["version"] == "4.2.0"
+    assert driver["name"] == "vuln-scout" and driver["version"] == "4.3.0"
 
     html_text = (tmp_root / "VULN_SCOUT_DASHBOARD.html").read_text(encoding="utf-8")
     for marker in ('data-theme="dark"', "themeToggleBtn", "exportCsvBtn", "printPdfBtn", "prefers-reduced-motion", "@media print", "topbar"):
         assert marker in html_text, f"Corporate dashboard missing marker: {marker}"
-    print("SCENARIO 12 PASS: Brand consistency, zero emojis, SARIF v4.2.0 & corporate UI verified")
+    print("SCENARIO 12 PASS: Brand consistency, zero emojis, SARIF v4.3.0 & corporate UI verified")
 
 
 def _force_rmtree(path: Path) -> None:
@@ -607,6 +607,45 @@ def test_scenario_15_js_realworld_guards(tmp_root: Path) -> None:
     print(f"SCENARIO 15 PASS: JS/TS real-world guards OK ({len(hits)} findings)")
 
 
+def test_scenario_16_juice_shop_recall_rules(tmp_root: Path) -> None:
+    """Rules added from Juice Shop's own vuln-line markers, plus the false positives they must not raise."""
+    s16 = tmp_root / "s16_juice"
+    (s16 / "routes").mkdir(parents=True)
+    (s16 / "frontend").mkdir(parents=True)
+    (s16 / "package.json").write_text(json.dumps({"name": "s16", "dependencies": {"js-yaml": "^4.1.0", "express": "4.0.0"}}), encoding="utf-8")
+    (s16 / "server.ts").write_text(
+        "app.use('/ftp', serveIndex('ftp', { icons: true }))\n"
+        "const limiter = rateLimit({ keyGenerator ({ headers, ip }) { return headers['X-Forwarded-For'] ?? ip } })\n"
+        "const cfg = yaml.load(fs.readFileSync('./swagger.yml', 'utf8'))\n"
+        "const dynamicImport = new Function('specifier', 'return import(specifier)')\n", encoding="utf-8")
+    (s16 / "routes" / "reviews.ts").write_text(
+        "export const update = (req, res) => {\n  db.reviewsCollection.update(\n    { _id: req.body.id },\n    { $set: { message: req.body.message } })\n}\n"
+        "export const sequelizeLookup = async (req) => AddressModel.findOne({ where: { UserId: req.body.UserId } })\n"
+        "export const byParam = async (req) => ordersCollection.update({ _id: req.params.id }, { $set: { x: 1 } })\n", encoding="utf-8")
+    (s16 / "routes" / "redirect.ts").write_text(
+        "export const isRedirectAllowed = (url: string) => {\n  let allowed = false\n"
+        "  for (const allowedUrl of redirectAllowlist) {\n    allowed = allowed || url.includes(allowedUrl)\n  }\n  return allowed\n}\n", encoding="utf-8")
+    (s16 / "frontend" / "search.component.ts").write_text(
+        "this.searchValue = this.sanitizer.bypassSecurityTrustHtml(queryParam)\n"
+        "this.logo = this.sanitizer.bypassSecurityTrustHtml('<b>static</b>')\n"
+        "const BeeTokenAddress = '0x36435796Ca9be2bf150CE0dECc2D8Fab5C4d6E13'\n", encoding="utf-8")
+    r = run_scan(s16, tmp_root, "s16")
+    hits = {(f["rule_id"], f["file"], f["line"]) for f in r["findings"]}
+    expect = {
+        ("SEC-DIR-LISTING", "server.ts", 1), ("SEC-FORWARDED-FOR-TRUST", "server.ts", 2),
+        ("SEC-NOSQLI", "routes/reviews.ts", 3), ("SEC-URL-PREFIX-BYPASS", "routes/redirect.ts", 4),
+        ("SEC-XSS-SINK", "frontend/search.component.ts", 1),
+    }
+    assert expect <= hits, f"missed: {expect - hits}"
+    unexpected = {
+        ("SEC-CODE-EXEC", "server.ts", 3), ("SEC-CODE-EXEC", "server.ts", 4), ("SEC-NOSQLI", "routes/reviews.ts", 6),
+        ("SEC-NOSQLI", "routes/reviews.ts", 7), ("SEC-XSS-SINK", "frontend/search.component.ts", 2),
+        ("SEC-HIGH-ENTROPY", "frontend/search.component.ts", 3),
+    }
+    assert not (unexpected & hits), f"false positives: {unexpected & hits}"
+    print(f"SCENARIO 16 PASS: Juice Shop recall rules OK ({len(hits)} findings)")
+
+
 def main() -> int:
     tmp_root = Path(tempfile.gettempdir()) / "vuln_scout_qa_v4"
     _force_rmtree(tmp_root)
@@ -625,7 +664,8 @@ def main() -> int:
         test_scenario_13_python_library_false_positive_guards(tmp_root)
         test_scenario_14_python_app_rules(tmp_root)
         test_scenario_15_js_realworld_guards(tmp_root)
-        print("ALL 15 QA SCENARIOS PASSED 100%!")
+        test_scenario_16_juice_shop_recall_rules(tmp_root)
+        print("ALL 16 QA SCENARIOS PASSED 100%!")
     finally:
         _force_rmtree(tmp_root)
     return 0

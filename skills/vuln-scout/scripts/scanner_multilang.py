@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Set, Tuple
 
+from scanner_js_rules import EXTRA_SAST_CHECKS
 from scanner_config import CODE_LANGS, ENV_EXAMPLE_FILES, MAX_LINE_LEN, is_mock_value, make_finding
 
 SECRET_ASSIGN_RE = re.compile(
@@ -33,7 +34,7 @@ NOSQL_WHERE_RE = re.compile(r"""\$where\s*:""")
 CMD_EXEC_RE = re.compile(r"""(?:(?<!\.)\b(?:exec|execSync|shell_exec|system|passthru|proc_open|popen)\s*\(|(?:\b(?:child_process|cp|proc|os)|Runtime\.getRuntime\(\))\.(?:exec|execSync|system|popen)\s*\()""")
 XSS_SINK_RE = re.compile(r"""(?:dangerouslySetInnerHTML\s*=\s*\{\{|\bv-html\s*=|\.innerHTML\s*=|\.outerHTML\s*=|document\.write\s*\()""")
 XSS_SANITIZER_RE = re.compile(r"""\b(?:DOMPurify\.sanitize|sanitizeHtml|xss|escapeHtml)\s*\(""")
-EVAL_SINK_RE = re.compile(r"""(?:\beval\s*\(|\bnew\s+Function\s*\(|\bunserialize\s*\(|\bBinaryFormatter\b|\byaml\.load\s*\()""")
+EVAL_SINK_RE = re.compile(r"""(?:\beval\s*\(|\bnew\s+Function\s*\((?!(?:\s*(?:'[^'\n]*'|"[^"\n]*")\s*,?)+\s*\))|\bunserialize\s*\(|\bBinaryFormatter\b|\byaml\.load\s*\()""")
 WEAK_HASH_RE = re.compile(r"""(?:\bcreateHash\s*\(\s*['"](?:md5|sha1)['"]|\bhash\s*\(\s*['"](?:md5|sha1)['"]|\bMessageDigest\.getInstance\s*\(\s*['"](?:MD5|SHA-1)['"])""")
 SSRF_SINK_RE = re.compile(r"""\b(?:fetch|axios\.(?:get|post|put|delete|request)|http\.Get)\s*\([^)]*\breq\.(?:query|body|params)\b""")
 URL_PREFIX_BYPASS_RE = re.compile(r"""\b(?:url\.href|targetUrl|redirectUrl|nextUrl)\s*\.startsWith\s*\(\s*(?!['"]/(?!/)['"]|['"]https?://[^'"]+/\s*['"])""")
@@ -47,6 +48,7 @@ PATH_TRAV_RE = re.compile(r"""\b(?:readFile|readFileSync|createReadStream|sendFi
 TLS_DISABLE_RE = re.compile(r"""(?:rejectUnauthorized\s*:\s*false|InsecureSkipVerify\s*:\s*true|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['"]0['"])""")
 CORS_WILDCARD_RE = re.compile(r"""(?i)(?:origin\s*:\s*['"]\*['"].*credentials\s*:\s*true|credentials\s*:\s*true.*origin\s*:\s*['"]\*['"]|Access-Control-Allow-Origin['"]?\s*[,:=]\s*['"]\*)""")
 WEAK_RNG_RE = re.compile(r"""(?i)\b(?:token|secret|otp|pin|nonce|password|salt|session|key|reset)\w*[^;\n]{0,40}Math\.random\s*\(|Math\.random\s*\([^;\n]{0,40}(?:token|secret|otp|pin|nonce|password|salt|session)""")
+PUBLIC_ADDRESS_RE = re.compile(r"^(?:0x[0-9a-fA-F]{40}|[13][a-km-zA-HJ-NP-Z1-9]{25,34}|X[1-9A-HJ-NP-Za-km-z]{33})$")
 JWT_DECODE_RE = re.compile(r"""\bjwt\.decode\s*\(""")
 SHARP_FALLBACK_RE = re.compile(r"""process\.env(?:\.[A-Z0-9_]*(?:SECRET|JWT|TOKEN|API_KEY|PRIVATE|PASSWORD)[A-Z0-9_]*|\[['"][A-Z0-9_]*(?:SECRET|JWT|TOKEN|API_KEY|PRIVATE|PASSWORD)[A-Z0-9_]*['"]\])\s*(?:\|\||\?\?)\s*(['"`])(?!\1)[^'"`\r\n]{2,}\1""")
 SHARP_MASS_ASSIGN_RE = re.compile(r"""(?:Object\.assign\s*\([^,\n]+,\s*req\.body\b|\.(?:create|update|insert|findByIdAndUpdate)\s*\(\s*req\.body\s*\))""")
@@ -87,6 +89,7 @@ SAST_CHECKS: List[Tuple[str, re.Pattern[str], str, str, str, str, str]] = [
     ("SEC-SHARP-OPEN-REDIRECT", SHARP_OPEN_REDIR_RE, "MAJOR", "res.redirect() uses unvalidated request input (Open Redirect).", "Allowlist target paths or validate same-origin URLs.", "CWE-601", "A01:2021-Broken-Access-Control"),
     ("SEC-LLM-PROMPT-INJ", LLM_PROMPT_INJ_RE, "MAJOR", "User input interpolated directly into LLM system prompt.", "Keep system instructions static and isolate user input.", "CWE-77", "OWASP-LLM01:2025"),
     ("SEC-LLM-UNSAFE-EXEC", LLM_UNSAFE_EXEC_RE, "CRITICAL", "LLM output passed directly to execution or SQL sink.", "Validate structured output before execution.", "CWE-94", "OWASP-LLM05:2025"),
+    *EXTRA_SAST_CHECKS,
 ]
 
 
@@ -182,7 +185,7 @@ def _check_secrets_on_line(rel_path: str, idx: int, raw: str, is_test: bool) -> 
     findings.extend(_known_secret_hits(rel_path, idx, raw, is_test))
     for m in SECRET_ASSIGN_RE.finditer(raw):
         var_name, _, val = m.groups()
-        if not is_mock_value(val) and len(val) >= 20 and shannon_entropy(val) >= 4.2 and " " not in val:
+        if not is_mock_value(val) and len(val) >= 20 and shannon_entropy(val) >= 4.2 and " " not in val and not PUBLIC_ADDRESS_RE.match(val):
             findings.append(make_finding("SEC-HIGH-ENTROPY", "MINOR" if is_test else "CRITICAL", "SECURITY", (rel_path, idx), {
                 "message": f"High-entropy literal assigned to sensitive identifier '{var_name}'.",
                 "remediation": "Load secrets from environment/secret storage.", "cwe": "CWE-798", "owasp": "A07:2021-Auth-Failures",

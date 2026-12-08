@@ -93,6 +93,7 @@ def _parse_npm_manifest(rel_path: str, text: str) -> Optional[Dict[str, Any]]:
             tsc_issues.append((idx, "Standalone 'tsc' npm dependency resolves deprecated tsc@2.x; install 'typescript' instead."))
     return {
         "kind": "npm", "file": rel_path, "deps": list((pkg.get("dependencies") or {}).keys()),
+        "dep_versions": {k: str(v) for k, v in {**(pkg.get("devDependencies") or {}), **(pkg.get("dependencies") or {})}.items()},
         "scripts_blob": json.dumps(pkg.get("scripts") or {}).lower(), "entries": entries, "tsc_issues": tsc_issues,
     }
 

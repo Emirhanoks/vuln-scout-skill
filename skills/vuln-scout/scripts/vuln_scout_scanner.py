@@ -31,6 +31,7 @@ from scanner_config import (
 )
 from scanner_py_crossmodule import drop_cross_module_uses
 from scanner_config import is_vendored_asset
+from scanner_js_rules import drop_safe_yaml_load
 from scanner_graph_cpd import (
     analyze_graph_and_dead_code,
     detect_cpd_from_records,
@@ -322,7 +323,7 @@ def scan_repository(
     records, is_single, root = _collect_records(target, merged_excludes)
     all_findings, all_metrics, lang_stats, prod_files, test_files = _aggregate_records(records)
     all_findings.extend(hygiene_hits)
-    all_findings = drop_cross_module_uses(records, all_findings)
+    all_findings = drop_safe_yaml_load(records, drop_cross_module_uses(records, all_findings))
 
     cycles: List[Dict[str, Any]] = []
     if not is_single:

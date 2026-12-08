@@ -2,6 +2,17 @@
 
 All notable changes to `vuln-scout` (`Emirhanoks/vuln-scout-skill`) are documented in this file.
 
+## [4.3.0] - 2026-12-08
+
+### Added
+- **Juice Shop benchmark** (`docs/benchmarks/juice-shop.md`, `tools/bench_juice_shop.py`): recall measured against the vulnerable lines OWASP Juice Shop's maintainers mark in the source, plus a hand-classified precision review. Deterministic recall rose from 5 to 14 of 33 marked challenges; 39 of 53 security findings in app code are actionable.
+- New JS/TS rules found missing by that benchmark: Angular `bypassSecurityTrust*` on non-literal values (`SEC-XSS-SINK`), `serve-index` directory listing (`SEC-DIR-LISTING`), client-controlled `X-Forwarded-For` (`SEC-FORWARDED-FOR-TRUST`), substring `.includes()` URL allowlists (`SEC-URL-PREFIX-BYPASS`), and MongoDB filters built from `req.body`/`req.query` (`SEC-NOSQLI`).
+- QA scenario 16.
+
+### Fixed
+- `yaml.load` is no longer reported as code execution in projects on js-yaml 4 or newer.
+- `new Function(...)` with only string-literal arguments, and public blockchain addresses, are no longer reported.
+
 ## [4.2.0] - 2026-12-08
 
 ### Added

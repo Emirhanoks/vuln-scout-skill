@@ -15,10 +15,10 @@ Thank you for helping improve `vuln-scout`. Every contribution must preserve zer
 
 ## Local Verification
 
-Run the 13-scenario QA and self-audit suite before committing:
+Run the 16-scenario QA and self-audit suite before committing:
 
 ```bash
 python -B tests/run_qa_suite.py
 ```
 
-Ensure all 13 scenarios pass (`ALL 13 QA SCENARIOS PASSED 100%!`), zero emojis exist in modified files, and CI passes cleanly across Python 3.11, 3.12, and 3.13.
+Ensure all 16 scenarios pass (`ALL 16 QA SCENARIOS PASSED 100%!`), zero emojis exist in modified files, and CI passes on Python 3.8 to 3.13 (Linux) plus Windows and macOS.

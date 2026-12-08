@@ -37,7 +37,7 @@ HTML_TEMPLATE = (
           </svg>
         </span>
         <span>Vuln Scout</span>
-        <span class="nav-ver">v4.2.0</span>
+        <span class="nav-ver">v4.3.0</span>
       </div>
       <div class="nav-links">
         <a href="#overviewSection">Overview</a>
@@ -149,7 +149,7 @@ HTML_TEMPLATE = (
     </section>
 
     <footer class="footer">
-      <span id="footerMeta">Vuln Scout v4.2.0 · Air-Gapped Executive Report</span>
+      <span id="footerMeta">Vuln Scout v4.3.0 · Air-Gapped Executive Report</span>
       <span>Zero Telemetry · Verified Against Local Disk Bounds</span>
     </footer>
   </main>

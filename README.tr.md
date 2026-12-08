@@ -15,7 +15,7 @@ Sunucu yok, Docker yok, `pip install` yok. Her bulgu size gösterilmeden önce g
 [English](README.md) · **Türkçe** · [Ürün sitesi](https://emirhanoks.github.io/vuln-scout-skill/) · [Sürüm notları](CHANGELOG.md)
 
 [![QA & Self-Audit CI](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml)
-[![Sürüm](https://img.shields.io/badge/sürüm-v4.2.0-2563eb?style=flat-square)](CHANGELOG.md)
+[![Sürüm](https://img.shields.io/badge/sürüm-v4.3.0-2563eb?style=flat-square)](CHANGELOG.md)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-059669?style=flat-square)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B%20yalnızca%20stdlib-1e293b?style=flat-square)](#nasıl-çalışır)
 [![SARIF 2.1.0](https://img.shields.io/badge/çıktı-SARIF%202.1.0-0284c7?style=flat-square)](#cida-kullanım-github-action)
@@ -189,7 +189,7 @@ python skills/vuln-scout/scripts/generate_dashboard.py \
 
 ## Performans
 
-Python 3.13, yalnızca standart kütüphane, yalnızca deterministik aşama (ajan incelemesinden önce).
+Python 3.13, yalnızca standart kütüphane, yalnızca deterministik aşama (ajan incelemesinden önce). Juice Shop satırı, bakımcıların kaynak kodda işaretlediği açıklı satırlara göre puanlandı; [neyi bulup neyi kaçırdığını okuyun](docs/benchmarks/juice-shop.md).
 
 | Kod tabanı | Dosya | Kod satırı | Süre | Not |
 | :--- | ---: | ---: | ---: | :--- |
@@ -199,6 +199,7 @@ Python 3.13, yalnızca standart kütüphane, yalnızca deterministik aşama (aja
 | [pallets/flask](https://github.com/pallets/flask) 3.0.3 | 223 | 25.051 | 0,6 sn | v4.0.0'a göre %21 daha az aday (kütüphane yanlış pozitif düzeltmeleri) |
 | [psf/requests](https://github.com/psf/requests) 2.32.3 | 84 | 10.843 | 0,3 sn | v4.0.0'a göre %32 daha az aday; test TLS sertifikaları artık kritik sayılmıyor |
 | [expressjs/express](https://github.com/expressjs/express) | 216 | 20.666 | 0,4 sn | Kalite kapısı geçti |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 1.201 | 194.526 | 5,1 sn | Bakımcıların işaretlediği 33 açığın 14'ü ajan incelemesinden önce bulundu; 53 güvenlik bulgusunun 39'u gerçek ([ayrıntılı yazı, İngilizce](docs/benchmarks/juice-shop.md)) |
 
 ---
 

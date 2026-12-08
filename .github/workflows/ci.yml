@@ -37,7 +37,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Run 15-scenario QA & self-audit suite
+      - name: Run 16-scenario QA & self-audit suite
         run: python -B tests/run_qa_suite.py
 
   action-self-test:

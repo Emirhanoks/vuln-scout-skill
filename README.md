@@ -15,7 +15,7 @@ No server, no Docker, no `pip install`. Every finding is checked against a real 
 **English** · [Türkçe](README.tr.md) · [Product site](https://emirhanoks.github.io/vuln-scout-skill/) · [Changelog](CHANGELOG.md)
 
 [![QA & Self-Audit CI](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v4.2.0-2563eb?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v4.3.0-2563eb?style=flat-square)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-059669?style=flat-square)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B%20stdlib%20only-1e293b?style=flat-square)](#how-it-works)
 [![SARIF 2.1.0](https://img.shields.io/badge/output-SARIF%202.1.0-0284c7?style=flat-square)](#use-it-in-ci-github-action)
@@ -189,7 +189,7 @@ python skills/vuln-scout/scripts/generate_dashboard.py \
 
 ## Benchmarks
 
-Python 3.13, standard library only, deterministic stage only (before agent triage).
+Python 3.13, standard library only, deterministic stage only (before agent triage). The Juice Shop row is scored against the vulnerable lines its maintainers mark in the source; [read what it finds and what it misses](docs/benchmarks/juice-shop.md).
 
 | Codebase | Files | Code LOC | Time | Notes |
 | :--- | ---: | ---: | ---: | :--- |
@@ -199,6 +199,7 @@ Python 3.13, standard library only, deterministic stage only (before agent triag
 | [pallets/flask](https://github.com/pallets/flask) 3.0.3 | 223 | 25,051 | 0.6 s | Package import cycle and complexity hotspots; 21% fewer leads than v4.0.0 after library false-positive fixes |
 | [psf/requests](https://github.com/psf/requests) 2.32.3 | 84 | 10,843 | 0.3 s | 32% fewer leads than v4.0.0; test TLS fixtures no longer reported as critical |
 | [expressjs/express](https://github.com/expressjs/express) | 216 | 20,666 | 0.4 s | Quality gate passed |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 1,201 | 194,526 | 5.1 s | 14 of 33 maintainer-marked vulnerabilities found before agent review; 39 of 53 security findings actionable ([full write-up](docs/benchmarks/juice-shop.md)) |
 
 ---
 
@@ -262,7 +263,7 @@ vuln-scout-skill/
 │   ├── SKILL.md               Six-stage audit runbook the agent follows
 │   ├── references/            Rule matrix, AI/LLM checks, dead-code rules, roadmap template
 │   └── scripts/               Scanner, validator / SARIF exporter, dashboard generator
-├── tests/run_qa_suite.py      15-scenario QA suite, including a self-audit that must stay at zero findings
+├── tests/run_qa_suite.py      16-scenario QA suite, including a self-audit that must stay at zero findings
 └── tools/build_dist.py        Reproducible build for dist/vuln-scout.zip
 ```
 
