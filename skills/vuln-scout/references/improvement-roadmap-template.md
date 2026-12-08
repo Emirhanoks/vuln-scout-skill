@@ -25,7 +25,7 @@
 
 ## 2. Executive Markdown Report Structure
 
-Translate section headings to match the user's language (`Türkçe` when prompted in Turkish):
+Use headings in the user's language only (drop the parenthesized English when writing Turkish, and vice versa):
 
 ```markdown
 # Vuln Scout Executive Report — <Project Name>
@@ -77,21 +77,30 @@ Translate section headings to match the user's language (`Türkçe` when prompte
 
 ### Enriched JSON Schema for `generate_dashboard.py` and `validate_and_export.py`
 
-Before calling `generate_dashboard.py` or `validate_and_export.py`, merge Stage 2–5 insights into the JSON produced by `vuln_scout_scanner.py`:
+Start from a copy of the scanner output (`<out>/raw.json` -> `<out>/enriched.json`) and keep every existing key. Add or edit only these:
+
+| Field | Where | Notes |
+| :--- | :--- | :--- |
+| `language` | top level | `"tr"` or `"en"`; drives dashboard labels. |
+| `executive_summary` | top level | 1-2 sentences: overall health and top priority. |
+| `ratings.test_health` | top level `ratings` object | The only grade you set by hand. Security, Reliability, Maintainability and Cleanliness are recomputed by `--sync-summary` into `summary.ratings`. |
+| `test_execution[]` | top level | One row per command actually run. `status`: `Passed`, `Failed`, or `Not Configured`. A `Failed` row whose `check` mentions test, build or typecheck caps Reliability at `D` and fails the gate. |
+| `findings[i].verdict` | existing scanner findings | `confirmed`, `needs_verification`, or `rejected_fp`. Rejected findings are excluded from counts, grades and SARIF. |
+| `findings[i].evidence` | existing scanner findings | Optional: what you observed when confirming. |
+| `semantic_findings[]` | top level | Issues found by review that the scanner missed. Same shape as scanner findings, `verdict` required. Counted together with `findings`. |
+| `coverage_ledger[i].review_status` | existing ledger entries | Set to `"reviewed"` after Stage 3; unreviewed `HIGH` units are reported as `high_risk_pending`. |
+| `roadmap` | top level | `quick_wins`, `mid_term`, `strategic` arrays. |
 
 ```json
 {
   "language": "tr",
   "executive_summary": "1-2 sentence synthesis of the codebase health and top priority.",
-  "ratings": {
-    "security": "D",
-    "reliability": "B",
-    "maintainability": "B",
-    "cleanliness": "C",
-    "test_health": "C"
-  },
+  "ratings": { "test_health": "C" },
   "test_execution": [
-    { "check": "Unit Tests", "command": "pytest -q", "status": "Passed", "summary": "42 passed" }
+    { "check": "Unit Tests", "command": "python -m pytest -q -p no:cacheprovider", "status": "Passed", "summary": "42 passed" }
+  ],
+  "findings": [
+    { "rule_id": "SEC-PY-SQLI", "file": "api/server.py", "line": 11, "verdict": "confirmed", "evidence": "request.args flows into f-string SQL", "...": "other scanner keys unchanged" }
   ],
   "semantic_findings": [
     {

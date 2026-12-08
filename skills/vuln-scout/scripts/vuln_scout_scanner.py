@@ -7,6 +7,7 @@ import argparse
 import fnmatch
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -148,6 +149,7 @@ def _scan_file_to_record(path: Path, rel: str) -> Optional[Dict[str, Any]]:
     py_pubs: List[Tuple[str, int]] = []
     imported_specs: List[str] = []
     reexported_specs: List[str] = []
+    from_import_names: List[Tuple[str, str]] = []
 
     if lang in CODE_LANGS and not is_t and loc[0] > 500:
         findings.append(make_finding("SMELL-GOD-FILE", "MAJOR", "CODE_SMELL", (rel, 1), {
@@ -161,6 +163,7 @@ def _scan_file_to_record(path: Path, rel: str) -> Optional[Dict[str, Any]]:
         py_pubs = py_res["public_defs"]
         imported_specs.extend(py_res["imported_specs"])
         reexported_specs.extend(py_res["reexported_specs"])
+        from_import_names.extend(py_res.get("from_import_names", []))
     elif lang in BRACE_LANGS:
         b_hits, b_metrics = analyze_brace_functions(rel, lines, is_t)
         findings.extend(b_hits)
@@ -177,6 +180,7 @@ def _scan_file_to_record(path: Path, rel: str) -> Optional[Dict[str, Any]]:
         "rel_path": rel, "lang": lang, "is_test": is_t, "loc": loc,
         "findings": findings, "func_metrics": func_metrics,
         "imported_specs": imported_specs, "reexported_specs": reexported_specs,
+        "from_import_names": from_import_names,
         "cpd_windows": cpd_windows, "cpd_norm_lines": cpd_norm,
         "surface_info": detect_file_surfaces(rel, lang, text),
         "manifest": parse_manifest_record(rel, text),
@@ -283,6 +287,28 @@ def _aggregate_records(records: List[Dict[str, Any]]) -> Tuple[List[Dict[str, An
     return all_findings, all_metrics, lang_stats, prod_files, test_files
 
 
+_UNUSED_IMPORT_RE = re.compile(r"Unused import '([^']+)'")
+
+
+def _drop_reexported_imports(records: List[Dict[str, Any]], findings: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Drop DEAD-PY-IMPORT hits for names that other modules import from this module (compat/shim re-exports)."""
+    pulled: Dict[str, Set[str]] = defaultdict(set)
+    for rec in records:
+        for module, name in rec.get("from_import_names", ()):
+            stem = module.rsplit(".", 1)[-1] if module else ""
+            if stem:
+                pulled[stem].add(name)
+    kept: List[Dict[str, Any]] = []
+    for f in findings:
+        if f["rule_id"] == "DEAD-PY-IMPORT":
+            m = _UNUSED_IMPORT_RE.search(f.get("message", ""))
+            stem = Path(f["file"]).stem
+            if m and m.group(1) in pulled.get(stem, set()):
+                continue
+        kept.append(f)
+    return kept
+
+
 def _build_hotspots(all_findings: List[Dict[str, Any]], churn: Dict[str, int], all_metrics: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     issue_per_file = Counter(f["file"] for f in all_findings)
     max_comp: Dict[str, int] = defaultdict(int)
@@ -315,6 +341,7 @@ def scan_repository(
     records, is_single, root = _collect_records(target, merged_excludes)
     all_findings, all_metrics, lang_stats, prod_files, test_files = _aggregate_records(records)
     all_findings.extend(hygiene_hits)
+    all_findings = _drop_reexported_imports(records, all_findings)
 
     cycles: List[Dict[str, Any]] = []
     if not is_single:

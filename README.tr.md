@@ -3,176 +3,235 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-banner.svg" />
   <source media="(prefers-color-scheme: light)" srcset="assets/hero-banner-light.svg" />
-  <img alt="Vuln Scout Kurumsal Banner" src="assets/hero-banner.svg" />
+  <img alt="Vuln Scout: yapay zeka kodlama ajanları için bağımlılıksız güvenlik ve kod kalitesi denetim skill'i" src="assets/hero-banner.svg" />
 </picture>
 
-# `vuln-scout` — Kurumsal Deterministik SAST, Taint ve Kalite Kapısı Skill'i
+# Vuln Scout
 
-**[English (README.md)](README.md)** | **Türkçe**
+### Claude Code, Codex, Cursor ve Gemini CLI içinde SonarQube tarzı güvenlik ve kod kalitesi denetimi.
 
-[Genel Bakış](#neden-vuln-scout) · [Mimari](#mimari) · [Performans](#yüksek-ölçekli-performans-testleri) · [Kurulum](#kurulum) · [CLI & SARIF](#bağımsız-cli-sarif-ve-ci-entegrasyonu) · [Ürün Sitesi](https://emirhanoks.github.io/vuln-scout-skill/) · [Güvenlik](SECURITY.md)
+Sunucu yok, Docker yok, `pip install` yok. Her bulgu size gösterilmeden önce gerçek bir `dosya:satır` ile doğrulanır.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-059669?style=flat-square)](LICENSE)
-[![Release](https://img.shields.io/badge/Sürüm-v4.0.0-2563eb?style=flat-square)](CHANGELOG.md)
+[English](README.md) · **Türkçe** · [Ürün sitesi](https://emirhanoks.github.io/vuln-scout-skill/) · [Sürüm notları](CHANGELOG.md)
+
 [![QA & Self-Audit CI](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml)
-[![Python 3.8+ Zero-Deps](https://img.shields.io/badge/Python-3.8%2B%20Zero--Deps-1e293b?style=flat-square)](#mimari)
-[![OASIS SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-0284c7?style=flat-square)](#bağımsız-cli-sarif-ve-ci-entegrasyonu)
-[![Multi-Agent Compatible](https://img.shields.io/badge/Ajanlar-Claude%20%7C%20Codex%20%7C%20Cursor%20%7C%20Gemini-334155?style=flat-square)](#kurulum)
-
-*Harici analiz sunucusu veya `pip install` gerektirmeden tekil modüllerden 3.000+ dosyalık dev monorepolara kadar lineer `O(N)` hızda çalışan; değişken içi taint takibi, Tarjan döngüsel bağımlılık analizi, çalışma alanı hijyeni, ölü kod/barrel grafiği, AI/LLM güvenlik denetimi, OASIS SARIF 2.1.0 çıktısı, kurumsal Koyu/Açık temalı HTML yönetici panosu ve 3 aşamalı **"Daha Neler Geliştirilebilir?"** yol haritası sunan denetim skill'i.*
+[![Sürüm](https://img.shields.io/badge/sürüm-v4.1.0-2563eb?style=flat-square)](CHANGELOG.md)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-059669?style=flat-square)](LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B%20yalnızca%20stdlib-1e293b?style=flat-square)](#nasıl-çalışır)
+[![SARIF 2.1.0](https://img.shields.io/badge/çıktı-SARIF%202.1.0-0284c7?style=flat-square)](#cida-kullanım-github-code-scanning)
+[![Agent Skill](https://img.shields.io/badge/agent%20skill-Claude%20%7C%20Codex%20%7C%20Cursor%20%7C%20Gemini-334155?style=flat-square)](#kurulum)
 
 </div>
 
-| Tarama Hızı | Çalışma Zamanı Bağımlılığı | Doğrulama Standardı | Çıktı Formatları |
-| :--- | :--- | :--- | :--- |
-| **~40.000 satır/sn** (`O(N)`) | **Sıfır `pip install`** (Python 3.8+ stdlib) | **4 Kapılı `fp-check`** + disk doğrulama | **OASIS SARIF 2.1.0** + Koyu/Açık HTML |
+---
+
+## Hızlı başlangıç
+
+```bash
+npx skills add Emirhanoks/vuln-scout-skill
+```
+
+Ardından ajanınıza düz bir cümleyle yazın:
+
+```text
+Kod tabanını SonarQube gibi tara, açıkları ve gereksiz kodları bul, rapor ver.
+```
+
+Ajan paketteki tarayıcıyı çalıştırır, yüksek riskli bölgeleri inceler, yanlış pozitifleri eler ve notlandırılmış bir rapor ile önceliklendirilmiş bir iyileştirme planı döndürür.
 
 > [!IMPORTANT]
-> **Varsayılan Olarak Salt-Okunur & Sıfır Halüsinasyon:** `vuln-scout`, `--fix` açıkça onaylanmadıkça tek bir kaynak dosyaya dahi dokunmaz. Raporlama veya SARIF çıktısından önce [`validate_and_export.py`](skills/vuln-scout/scripts/validate_and_export.py) her aktif bulguyu gerçek disk dosyası ve satır sınırlarıyla doğrular.
+> **Varsayılan olarak salt-okunur.** `--fix` vermediğiniz ve raporu gördükten sonra her değişikliği onaylamadığınız sürece Vuln Scout hiçbir dosyayı düzenlemez, silmez veya commit'lemez. Test araçlarının ürettiği önbellekler de denetim sonunda kontrol edilir.
 
 ---
 
-## Neden `vuln-scout`?
+## Neden Vuln Scout
 
-Yalnızca prompt'a dayalı yapay zeka incelemeleri sahte satır numarası uydurabilir, karmaşık veri akışı açıklarını kaçırır ve mimari borcu görmezden gelir. Harici kod analiz sunucuları ise Java, Docker ve veritabanı bakımı gerektirir. **`vuln-scout` v4.0.0** yalnızca Python 3.8+ standart kütüphanesiyle şu yetenekleri tek pakette sunar:
-
-- **Sıfır Halüsinasyon (`validate_and_export.py`)**: Her aktif bulgu gerçek disk dosyası ve satır sayısı ile doğrulanır; yanlış pozitif elemesi sonrası `--sync-summary` ile tüm metrikler otomatik eşitlenir.
-- **Varsayılan Olarak Salt-Okunur Güvenlik**: Siz açıkça onay vermeden tek bir kaynak dosyası bile değiştirilmez veya silinmez.
-- **4 Kapılı Yanlış Pozitif Eleme (`fp-check`)**: Gerçek güvenlik/kararlılık hatalarını yanlış alarmlardan (`RegExp.exec()`, parametreli Prisma ``$executeRaw`...` `` şablonları, Docker Compose `${VAR}` değişkenleri, framework giriş dosyaları) ayırır.
-- **Kurumsal ve İnternetsiz HTML Yönetici Panosu**: Sıfır harici CDN bağımlılığıyla Koyu/Açık tema geçişi, sıralanabilir bulgu tablosu, tek tık konum kopyalama, CSV dışa aktarım ve PDF yazdırma desteği sunar.
-- **Mühendislik Disiplini**: `superpowers`, `andrej-karpathy-skills`, `anthropics/skills`, `everything-claude-code` ve `coderabbitai/skills` ilkeleriyle uyumlu çalışır; taze komut çıktısı görülmeden test veya derleme geçti iddiasında bulunmaz.
+| Sorun | Vuln Scout'un yaklaşımı |
+| :--- | :--- |
+| Yapay zeka incelemeleri satır numarası uydurur, veri akışı açıklarını kaçırır | Adayları deterministik bir Python motoru üretir; [`validate_and_export.py`](skills/vuln-scout/scripts/validate_and_export.py) diskte karşılığı olmayan her bulguyu reddeder |
+| SonarQube Java, Docker ve veritabanı ister | Yalnızca Python 3.8+ standart kütüphanesi. Terminalde, IDE ajanında, CI'da veya Claude.ai sandbox'ında çalışır |
+| Tarayıcılar ekipleri yanlış pozitife boğar | Her `BLOCKER`/`CRITICAL` aday raporlanmadan önce 4 kapılı çürütme sürecinden geçer (erişilebilirlik, saldırgan kontrolü, sanitizer, kesin konum) |
+| Raporlar neyin yanlış olduğunu söyler ama sonra ne yapılacağını söylemez | Her denetim bu koda özel bir yol haritasıyla biter: Hızlı Kazanımlar, Orta Vadeli, Stratejik |
 
 ---
 
-## Mimari ve Görsel Özet
+## Neleri bulur
+
+| Alan | Örnekler |
+| :--- | :--- |
+| **Enjeksiyon ve taint** | SQL / NoSQL / komut enjeksiyonu, XSS, path traversal, güvensiz YAML ve pickle, sanitizer temizlemeli fonksiyon içi taint takibi |
+| **Kimlik doğrulama, kripto, SSRF** | Doğrulanmayan JWT, kapatılmış TLS, SSRF, açık yönlendirme, forwarded-host güveni, CORS joker karakteri, zayıf hash ve RNG |
+| **Sırlar** | Özel anahtarlar, AWS / GitHub / Stripe / Slack / AI sağlayıcı anahtarları, veritabanı URI'leri, yüksek entropili dizeler, varsayılan değere düşen sırlar |
+| **Yapay zeka / LLM** | Sistem prompt'una enjeksiyon, model çıktısının `eval`/shell'e gitmesi, OWASP LLM Top 10 |
+| **CI, konteyner, mobil** | GitHub Actions script enjeksiyonu ve `pull_request_target`, Docker `latest`/root/`chmod 777`, Android cleartext ve debuggable |
+| **Hatalar** | Yutulan istisnalar, çıplak `except`, değişebilir varsayılanlar, tekrarlı sözlük anahtarı, döngü içinde N+1 I/O |
+| **Ölü kod ve mimari** | Kullanılmayan export, yetim dosya, kullanılmayan bağımlılık ve import, döngüsel bağımlılık (Tarjan SCC), kopya kod, bilişsel karmaşıklık |
+
+CWE ve OWASP eşlemeli kural kataloğu: [`references/security-sast-matrix.md`](skills/vuln-scout/references/security-sast-matrix.md).
+
+---
+
+## Nasıl çalışır
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-architecture.svg" />
   <source media="(prefers-color-scheme: light)" srcset="assets/pipeline-architecture-light.svg" />
-  <img alt="6 Aşamalı Denetim Hattı" src="assets/pipeline-architecture.svg" />
+  <img alt="Altı aşamalı denetim hattı" src="assets/pipeline-architecture.svg" />
 </picture>
+
+1. **Deterministik tarama.** Çok iş parçacıklı, doğrusal zamanlı tarayıcı tüm giriş noktalarının ve riskli birimlerin kapsam defterini çıkarır; `.gitignore`'a uyar, iç içe klonları ve arşivleri atlar.
+2. **Canlı kontroller.** Ajan projenin kendi testlerini, tip denetimini, linter'ını ve bağımlılık denetimini önbellek yazmadan çalıştırır.
+3. **Anlamsal inceleme.** Yüksek riskli birimler ajan tarafından yetkilendirme boşlukları, yarış durumları ve regex'in göremeyeceği mantık hataları için okunur; her ciddi aday çürütme sürecinden geçer.
+4. **Ölü kod doğrulaması.** Adaylar framework giriş noktalarına, barrel ve uyumluluk (compat) modüllerine karşı kontrol edilir.
+5. **Yol haritası.** İyileştirmeler gerçek dosyalara bağlanır ve etki/efor oranına göre sıralanır.
+6. **Doğrulanmış teslim.** Bulgular diskte yeniden doğrulanır, notlar yeniden hesaplanır; Markdown, SARIF 2.1.0 ve çevrimdışı HTML pano olarak dışa aktarılır.
+
+---
+
+## Rapor
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-preview.svg" />
   <source media="(prefers-color-scheme: light)" srcset="assets/dashboard-preview-light.svg" />
-  <img alt="Kurumsal Yönetici HTML Pano Önizlemesi" src="assets/dashboard-preview.svg" />
+  <img alt="Kalite kapısı, A-E notları ve doğrulanmış bulgular tablosu içeren HTML pano" src="assets/dashboard-preview.svg" />
 </picture>
 
----
-
-## Karşılaştırma Matrisi
-
-| Özellik | `vuln-scout` v4.0.0 | Yalnızca Prompt Skill'leri | Harici Analiz Sunucusu |
-| :--- | :---: | :---: | :---: |
-| Harici sunucu / Docker / `pip install` gerektirmez | Evet | Evet | Hayır |
-| Lineer `O(N)` çok çekirdekli motor (~40k satır/sn) | Evet | Hayır | Evet |
-| Değişken içi taint takibi ve sanitizer temizleme | Evet | Kısmi | Evet |
-| AI/LLM OWASP LLM01/LLM05 ve Sharp-Edges SAST | Evet | Kısmi | Kısmi |
-| Çalışma alanı hijyeni (`.gitignore`, kopya klasör, >20 MB arşiv) | Evet | Hayır | Kısmi |
-| Çapraz repo Ölü Kod, Barrel Export & PyPI/npm analizi | Evet | Hayır | Kısmi |
-| 12 satırlık CPD kod tekrarı ve bilişsel karmaşıklık | Evet | Hayır | Evet |
-| Tarjan SCC döngüsel bağımlılık tespiti (`ARCH-CIRCULAR-DEP`) | Evet | Hayır | Kısmi |
-| Saldırı yüzeyi kapsam defteri ve 4 kapılı `fp-check` | Evet | Kısmi | Hayır |
-| OASIS SARIF 2.1.0 + İnternetsiz Koyu/Açık HTML Yönetici Panosu | Evet | Hayır | Eklenti ile |
-| 3 Katmanlı **"Daha Neler Geliştirilebilir?"** Yol Haritası | Evet | Kısmi | Hayır |
-
----
-
-## Yüksek Ölçekli Performans Testleri
-
-| Kod Tabanı | Dosya | Kod Satırı | Süre | Öne Çıkan Gözlemler |
-| :--- | :---: | :---: | :---: | :--- |
-| **Çok Platformlu Kurumsal Monorepo** *(TS/Next.js + Android + Windows)* | **726** | **71.032** | **3.95 sn** | `713 MB` artık/yedek otomatik ayrıştırıldı (`%79.07` -> `%0.36` tekrar), kırık `tsc` script'i, Android cleartext XML ve CSRF/SSRF açıkları yakalandı |
-| **Sentetik Kurumsal Monorepo** *(TS + Python)* | **2.001** | **195.342** | **4.93 sn** | ~40k satır/sn, Tarjan döngüsü, taint ve barrel koruması doğrulandı |
-| **[fastapi/fastapi](https://github.com/fastapi/fastapi)** | **3.101** | **290.389** | **7.34 sn** | Sıfır `CI-GHA-INJECTION` yanlış alarmı, tam AST + CPD + döngü haritası |
-| **[nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)** | **724** | **279.883** | **5.00 sn** | `Güvenlik A` (`0 BLOCKER`/`CRITICAL`), gerçek bilişsel karmaşıklık ve `PY-SWALLOW-ERR` tespiti |
-| **[pallets/flask](https://github.com/pallets/flask)** | **231** | **27.184** | **0.66 sn** | `flask/__init__.py <-> app.py` döngüsü ve karmaşıklık odakları yakalandı |
-| **[expressjs/express](https://github.com/expressjs/express)** | **216** | **20.666** | **0.36 sn** | `PASSED` Quality Gate (`A/A/A/A`), sıfır sahte pozitif |
+Tek ve bağımsız bir HTML dosyası: kalite kapısı, güvenlik / güvenilirlik / bakım / temizlik için A–E notları, aranabilir ve sıralanabilir bulgular, CSV dışa aktarma, koyu ve açık tema, PDF'e uygun baskı stili. Hiç ağ isteği yapmaz; kapalı ağlarda paylaşılabilir.
 
 ---
 
 ## Kurulum
 
-### 1. Yöntem — Evrensel Skills CLI (Claude Code, Codex, Cursor, Gemini CLI, Antigravity)
-```bash
-npx skills add Emirhanoks/vuln-scout-skill
-```
+| Ortam | Komut |
+| :--- | :--- |
+| **Tüm ajanlar** (Claude Code, Codex, Cursor, Gemini CLI, Antigravity) | `npx skills add Emirhanoks/vuln-scout-skill` |
+| **Claude Code eklenti pazarı** | `/plugin marketplace add Emirhanoks/vuln-scout-skill` ardından `/plugin install vuln-scout@vuln-scout-skill` |
+| **Claude.ai ve Claude Desktop** | [`dist/vuln-scout.zip`](dist/vuln-scout.zip) dosyasını indirip *Ayarlar → Yetenekler → Skills* altından yükleyin ve kod çalıştırmayı açın |
+| **Elle** | [`skills/vuln-scout/`](skills/vuln-scout/) klasörünü `~/.claude/skills/vuln-scout/` (veya paylaşılan repoda `.claude/skills/`) altına kopyalayın |
 
-### 2. Yöntem — Claude Code Plugin Marketplace
-```text
-/plugin marketplace add Emirhanoks/vuln-scout-skill
-/plugin install vuln-scout@vuln-scout-skill
-```
+### Komutlar
 
-### 3. Yöntem — Claude.ai Web & Claude Desktop (Tek Tık ZIP)
-1. Bu repodaki [`dist/vuln-scout.zip`](dist/vuln-scout.zip) dosyasını indirin.
-2. **Settings / Customize -> Skills -> Upload skill** ekranından yükleyin.
-3. Ayarlarda **Code Execution and File Creation** özelliğinin açık olduğundan emin olun.
-
-### 4. Yöntem — Manuel Global Kurulum
-[`skills/vuln-scout/`](skills/vuln-scout/) klasörünü `~/.claude/skills/vuln-scout/` (veya proje içi `.claude/skills/vuln-scout/`) dizinine kopyalayın.
-
----
-
-## Kullanım Örnekleri
-
-- `/vuln-scout` — Tüm repoyu standart kapsamda tarar (varsayılan olarak salt-okunurdur)
-- `/vuln-scout src/ --deep` — `src/` klasörünü kapsam defteriyle derinlemesine inceler
-- `/vuln-scout --quick` — Hızlı tarama, testler, kritik açıklar ve en yüksek getirili 5 hızlı kazanım
-- `/vuln-scout --report --sarif` — `VULN_SCOUT_REPORT.md`, `VULN_SCOUT_DASHBOARD.html` ve `VULN_SCOUT.sarif` üretir
-- `/vuln-scout --fix` — Önce raporu sunar; yalnızca siz onayladıktan sonra güvenli düzeltmeleri uygular ve testleri tekrar çalıştırır
-
-Doğal Türkçe komutlarla da çalışır:
-> *"Bu projeyi SonarQube gibi tara; testleri, açıkları, gereksiz kodları ve daha neler geliştirilebileceğini çıkar."*
+| Komut | Davranış |
+| :--- | :--- |
+| `/vuln-scout` | Mevcut reponun tam, salt-okunur denetimi |
+| `/vuln-scout src/ --deep` | `src/` için kapsamlı inceleme, repo genelindeki ölü kod referansları korunur |
+| `/vuln-scout --quick` | Hızlı tarama, testler, `BLOCKER`/`CRITICAL` ayıklama ve ilk beş hızlı kazanım |
+| `/vuln-scout --quick --git-base origin/main` | Aynısı, yalnızca daldaki değişen dosyalar için |
+| `/vuln-scout --report --sarif` | `VULN_SCOUT_REPORT.md`, `VULN_SCOUT_DASHBOARD.html` ve `VULN_SCOUT.sarif` üretir |
+| `/vuln-scout --fix` | Önce raporlar, yalnızca onayladığınız düzeltmeleri uygular, sonra testleri ve tarayıcıyı yeniden çalıştırır |
 
 ---
 
-## Bağımsız CLI, SARIF ve CI Entegrasyonu
+## CI'da kullanım (GitHub Code Scanning)
+
+```yaml
+- name: Vuln Scout taraması
+  run: |
+    python skills/vuln-scout/scripts/vuln_scout_scanner.py . --json-out audit.json
+    python skills/vuln-scout/scripts/validate_and_export.py \
+      --input audit.json --repo-root . --sync-summary --sarif-out VULN_SCOUT.sarif
+
+- name: GitHub Security sekmesine yükle
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: VULN_SCOUT.sarif
+```
+
+<details>
+<summary><strong>Tüm CLI seçenekleri</strong></summary>
 
 ```bash
-# 1. Deterministik tarama, çalışma alanı hijyeni ve saldırı yüzeyi defteri
-python skills/vuln-scout/scripts/vuln_scout_scanner.py . \
-  --json-out audit.json \
-  --md-out VULN_SCOUT_RAW.md
+# Tarama (JSON + Markdown)
+python skills/vuln-scout/scripts/vuln_scout_scanner.py <yol> \
+  --json-out audit.json --md-out VULN_SCOUT_RAW.md \
+  [--git-base origin/main]          # yalnızca bir referansa göre değişen dosyalar
+  [--baseline onceki_audit.json]    # yeni ve kapanan bulguları raporlar
+  [--exclude "vendor/**,generated/**"] [--no-gitignore] [--include-clutter]
 
-# 2. Dosya:satır doğrulaması, özet eşitleme ve OASIS SARIF 2.1.0 çıktısı
+# Her dosya:satır'ı doğrula, notları yeniden hesapla, SARIF üret
 python skills/vuln-scout/scripts/validate_and_export.py \
-  --input audit.json \
-  --repo-root . \
-  --sync-summary \
-  --sarif-out VULN_SCOUT.sarif
+  --input audit.json --repo-root <yol> --sync-summary --sarif-out VULN_SCOUT.sarif
 
-# 3. İnternetsiz, kurumsal Koyu/Açık temalı interaktif HTML yönetici panosu
+# Çevrimdışı HTML pano
 python skills/vuln-scout/scripts/generate_dashboard.py \
-  --input audit.json \
-  --output VULN_SCOUT_DASHBOARD.html
+  --input audit.json --output VULN_SCOUT_DASHBOARD.html
 ```
 
----
-
-## Mimari
-
-- [SKILL.md](skills/vuln-scout/SKILL.md) — 6 aşamalı denetim rehberi ve mühendislik disiplin kuralları
-- [vuln_scout_scanner.py](skills/vuln-scout/scripts/vuln_scout_scanner.py) — Lineer `O(N)` çok çekirdekli tarayıcı ve SQALE motoru
-- [scanner_hygiene.py](skills/vuln-scout/scripts/scanner_hygiene.py) — `.gitignore` ayıklama, Git-dışı gizli anahtar koruması, iç içe kopya klasör ve arşiv kontrolü
-- [scanner_multilang.py](skills/vuln-scout/scripts/scanner_multilang.py) — Çok dilli & Android XML SAST, gizli anahtar ve JS/TS taint motoru
-- [scanner_python_ast.py](skills/vuln-scout/scripts/scanner_python_ast.py) — Python AST bilişsel karmaşıklık ve sanitizer temizlemeli taint analizi
-- [scanner_graph_cpd.py](skills/vuln-scout/scripts/scanner_graph_cpd.py) — Tarjan SCC döngüsel bağımlılık, barrel-farkındalıklı ölü kod, `package.json` `tsc` kontrolü ve CPD
-- [validate_and_export.py](skills/vuln-scout/scripts/validate_and_export.py) — Disk doğrulama, `--sync-summary` ve OASIS SARIF 2.1.0 çıktısı
-- [generate_dashboard.py](skills/vuln-scout/scripts/generate_dashboard.py), [dashboard_template.py](skills/vuln-scout/scripts/dashboard_template.py), [dashboard_styles.py](skills/vuln-scout/scripts/dashboard_styles.py) & [dashboard_script.py](skills/vuln-scout/scripts/dashboard_script.py) — Kurumsal Koyu/Açık temalı interaktif HTML pano üreticisi
+</details>
 
 ---
 
-## Kendi Kendini Test Etme (12 Senaryolu QA Paketi)
+## Performans
+
+Python 3.13, yalnızca standart kütüphane, yalnızca deterministik aşama (ajan incelemesinden önce).
+
+| Kod tabanı | Dosya | Kod satırı | Süre | Not |
+| :--- | ---: | ---: | ---: | :--- |
+| [fastapi/fastapi](https://github.com/fastapi/fastapi) | 3.101 | 290.389 | 7,3 sn | Tam AST, kopya kod ve bağımlılık döngüsü haritası |
+| Sentetik TS + Python monorepo | 2.001 | 195.342 | 4,9 sn | ~40 bin satır/sn, taint, döngüler, barrel koruması |
+| Özel TS / Android / Windows monorepo | 726 | 71.032 | 4,0 sn | 713 MB gereksiz içerik otomatik atlandı |
+| [pallets/flask](https://github.com/pallets/flask) 3.0.3 | 223 | 25.051 | 0,6 sn | v4.0.0'a göre %21 daha az aday (kütüphane yanlış pozitif düzeltmeleri) |
+| [psf/requests](https://github.com/psf/requests) 2.32.3 | 84 | 10.843 | 0,3 sn | v4.0.0'a göre %32 daha az aday; test TLS sertifikaları artık kritik sayılmıyor |
+| [expressjs/express](https://github.com/expressjs/express) | 216 | 20.666 | 0,4 sn | Kalite kapısı geçti |
+
+---
+
+## Diğer yaklaşımlarla karşılaştırma
+
+| | Vuln Scout | Yalnızca prompt tabanlı skill'ler | SonarQube / barındırılan SAST |
+| :--- | :---: | :---: | :---: |
+| Sunucu, Docker veya paket kurulumu gerekmez | Evet | Evet | Hayır |
+| Deterministik, tekrarlanabilir sonuç | Evet | Hayır | Evet |
+| Gerçek `dosya:satır` ile doğrulanmış bulgular | Evet | Hayır | Evet |
+| Yetkilendirme ve mantık hatalarının ajan tarafından incelenmesi | Evet | Kısmen | Hayır |
+| Raporlamadan önce yanlış pozitif çürütme | Evet | Kısmen | Hayır |
+| Ölü kod, kullanılmayan bağımlılık ve döngüsel bağımlılık | Evet | Hayır | Kısmen |
+| GitHub Code Scanning için SARIF 2.1.0 | Evet | Hayır | Eklentiyle |
+| Önceliklendirilmiş iyileştirme yol haritası | Evet | Kısmen | Hayır |
+
+---
+
+## Sık sorulan sorular
+
+<details>
+<summary><strong>SonarQube alternatifi mi?</strong></summary>
+
+Sunucu çalıştırmadan SonarQube tarzı notlar, kalite kapısı ve ölü kod tespiti isteyen ekipler için evet. SonarQube'un geçmiş takibinin ve kurum panolarının yerini tutmaz; yapay zeka destekli geliştirme akışı içinde ve SARIF ile CI'da hızlı, doğrulanmış denetime odaklanır.
+</details>
+
+<details>
+<summary><strong>Kodum bir yere gönderiliyor mu?</strong></summary>
+
+Hayır. Betikler ağ çağrısı yapmaz, telemetri toplamaz. Ajanınız kodu zaten normalde gördüğü kadar görür; tarayıcının kendisi tamamen çevrimdışıdır. Ayrıntılar: [SECURITY.md](SECURITY.md).
+</details>
+
+<details>
+<summary><strong>Hangi diller destekleniyor?</strong></summary>
+
+Python için derin AST analizi; JavaScript ve TypeScript için taint ve kalıp analizi; Go, Java, C#, PHP, Ruby, Kotlin ve Rust için güvenlik ve yapı kuralları; ayrıca Dockerfile, GitHub Actions ve Android XML.
+</details>
+
+<details>
+<summary><strong>Yanlış pozitifleri nasıl azaltırım?</strong></summary>
+
+Deterministik aşama *aday* üretir. Ajan her ciddi adayı `confirmed`, `needs_verification` veya `rejected_fp` olarak sınıflandırır, `--sync-summary` notları kalan bulgulara göre yeniden hesaplar. Üretilmiş kod için `--exclude`, yalnızca yeni bulgular için `--baseline` kullanın.
+</details>
+
+---
+
+## Katkı
+
+Pull request açmadan önce QA paketini çalıştırın. Paket repoyu kendisiyle tarar ve tek bir bulguda bile başarısız olur; `dist/vuln-scout.zip` güncel değilse de başarısız olur.
 
 ```bash
 python -B tests/run_qa_suite.py
+python tools/build_dist.py   # skills/vuln-scout/ altında bir şey değiştirdiyseniz
 ```
 
----
+Ayrıntılar: [CONTRIBUTING.md](CONTRIBUTING.md) ve [SECURITY.md](SECURITY.md). [MIT Lisansı](LICENSE) ile yayınlanmıştır.
 
-| Dokümantasyon | Yönetişim | Sürüm & Güvenlik | Ekosistem |
-| :--- | :--- | :--- | :--- |
-| [English README](README.md) | [Katkı Rehberi](CONTRIBUTING.md) | [Güvenlik Politikası](SECURITY.md) | [Ürün Sitesi](https://emirhanoks.github.io/vuln-scout-skill/) |
-| [Türkçe README](README.tr.md) | [PR Şablonu](.github/PULL_REQUEST_TEMPLATE.md) | [Değişiklik Günlüğü](CHANGELOG.md) | [Skill Rehberi](skills/vuln-scout/SKILL.md) |
-| [MIT Lisansı](LICENSE) | [Code Owners](.github/CODEOWNERS) | [QA & Self-Audit CI](.github/workflows/ci.yml) | [Eklenti Bildirimi](.claude-plugin/plugin.json) |
+<div align="center">
+
+Vuln Scout size bir inceleme turu kazandırdıysa, yıldız vermek başka geliştiricilerin de bulmasına yardımcı olur.
+
+</div>

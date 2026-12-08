@@ -3,297 +3,259 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-banner.svg" />
   <source media="(prefers-color-scheme: light)" srcset="assets/hero-banner-light.svg" />
-  <img alt="Vuln Scout Enterprise Hero Banner" src="assets/hero-banner.svg" />
+  <img alt="Vuln Scout: zero-dependency security and code-quality audit skill for AI coding agents" src="assets/hero-banner.svg" />
 </picture>
 
-# `vuln-scout` — Enterprise Deterministic SAST, Taint & Quality Gate Skill
+# Vuln Scout
 
-**English** | **[Türkçe (README.tr.md)](README.tr.md)**
+### SonarQube-style security and code-quality audits inside Claude Code, Codex, Cursor and Gemini CLI.
 
-[Overview](#executive-overview) · [Architecture](#architecture) · [Benchmarks](#large-scale-benchmarks) · [Installation](#installation) · [CI & SARIF](#standalone-cli-sarif-export--github-actions-ci) · [Product Site](https://emirhanoks.github.io/vuln-scout-skill/) · [Security](SECURITY.md)
+No server, no Docker, no `pip install`. Every finding is checked against a real `file:line` before you see it.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-059669?style=flat-square)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v4.0.0-2563eb?style=flat-square)](CHANGELOG.md)
+**English** · [Türkçe](README.tr.md) · [Product site](https://emirhanoks.github.io/vuln-scout-skill/) · [Changelog](CHANGELOG.md)
+
 [![QA & Self-Audit CI](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml)
-[![Python 3.8+ Zero-Deps](https://img.shields.io/badge/Python-3.8%2B%20Zero--Deps-1e293b?style=flat-square)](#architecture)
-[![OASIS SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-0284c7?style=flat-square)](#standalone-cli-sarif-export--github-actions-ci)
-[![Multi-Agent Compatible](https://img.shields.io/badge/Agents-Claude%20%7C%20Codex%20%7C%20Cursor%20%7C%20Gemini-334155?style=flat-square)](#installation)
-
-*An enterprise-grade, zero-dependency, linear-time `O(N)` static analysis and security audit skill for AI coding agents — uniting multi-language SAST, intra-procedural taint tracking, Tarjan SCC circular-dependency detection, workspace hygiene filtering, OASIS SARIF 2.1.0 export, an air-gapped corporate HTML executive dashboard, and a 3-tier ROI improvement roadmap.*
+[![Release](https://img.shields.io/badge/release-v4.1.0-2563eb?style=flat-square)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-059669?style=flat-square)](LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B%20stdlib%20only-1e293b?style=flat-square)](#how-it-works)
+[![SARIF 2.1.0](https://img.shields.io/badge/output-SARIF%202.1.0-0284c7?style=flat-square)](#use-it-in-ci-github-code-scanning)
+[![Agent Skill](https://img.shields.io/badge/agent%20skill-Claude%20%7C%20Codex%20%7C%20Cursor%20%7C%20Gemini-334155?style=flat-square)](#install)
 
 </div>
 
-| Throughput | Runtime Dependencies | Verification Spec | Compliance Output |
-| :--- | :--- | :--- | :--- |
-| **~40,000 LOC/s** (`O(N)` streaming) | **Zero `pip install`** (Python 3.8+ stdlib) | **4-Gate `fp-check`** + disk `file:line` guard | **OASIS SARIF 2.1.0** + Dark/Light HTML |
-
-> [!IMPORTANT]
-> **Read-Only Safety by Default & Zero Hallucinations:** Every `vuln-scout` scan operates strictly read-only unless `--fix` is explicitly approved. Before presentation or SARIF export, [`validate_and_export.py`](skills/vuln-scout/scripts/validate_and_export.py) verifies every active finding against real disk paths and exact line bounds, automatically recalculating SQALE metrics via `--sync-summary`.
-
 ---
 
-## Executive Overview
+## Quick start
 
-Prompt-only AI code reviews hallucinate line numbers, miss authorization/data-flow vulnerabilities, and ignore technical debt. External analysis servers require Java, Docker, PostgreSQL, and ongoing infrastructure maintenance. **`vuln-scout` v4.0.0** delivers deterministic, SonarQube-grade engineering rigor directly inside any local terminal, IDE agent, or sandboxed environment using only the Python 3.8+ standard library:
-
-- **Zero Hallucinations (`validate_and_export.py`)**: Every active finding is verified against real disk paths and exact line bounds before export or presentation, with automatic `--sync-summary` score recalculation after false-positive triage.
-- **Read-Only Safety by Default**: Audits never edit source code, delete dead files, or mutate Git history unless explicit fixes are approved.
-- **4-Gate False-Positive Refuter (`fp-check`)**: Separates confirmed security/reliability defects from disproved false positives (`RegExp.exec()`, parameterized Prisma ``$executeRaw`...` `` templates, Compose `${VAR}` placeholders, and framework entrypoints).
-- **Air-Gapped Corporate Executive Dashboard**: Self-contained Dark/Light theme HTML report with severity distribution bars, sortable findings table, one-click location copy, client-side CSV export, and print/PDF styling with zero external network calls.
-
----
-
-## Engineering Discipline & Ecosystem Alignment
-
-`vuln-scout` embeds battle-tested agentic engineering guardrails directly into its [SKILL.md](skills/vuln-scout/SKILL.md) runbook and verification harness:
-
-| Engineering Pillar | Reference Pattern | Applied Behavior in `vuln-scout` |
-| :--- | :--- | :--- |
-| **Skill Specification** | `anthropics/skills` | Portable frontmatter (`name: vuln-scout`), zero-BOM UTF-8, deterministic scripts & references |
-| **Verification Iron Law** | `obra/superpowers` | Never claims tests, builds, or gates pass without executing fresh commands and observing exit `0` |
-| **Surgical Simplicity** | `andrej-karpathy-skills` | `--fix` touches only verified finding lines with minimal, non-speculative diffs |
-| **Security & Harness Rigor** | `everything-claude-code` | Fail-open secret checks, OWASP Top 10 / LLM Top 10 coverage, strict 500-LOC module gate |
-| **Interactive Spec & Review** | `mattpocock/skills` & `coderabbitai/skills` | Optional `coderabbit review --agent` cross-reference in Stage 2/3 & coverage-led triage |
-| **Corporate UI Craft** | `ui-ux-pro-max` | Swiss-Corporate Slate & Cobalt tokens, WCAG AA Light/Dark modes, `prefers-reduced-motion` |
-
----
-
-## Visual Overview
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-architecture.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/pipeline-architecture-light.svg" />
-  <img alt="Vuln Scout 6-Stage Audit Pipeline" src="assets/pipeline-architecture.svg" />
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-preview.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/dashboard-preview-light.svg" />
-  <img alt="Vuln Scout Executive HTML Dashboard Preview" src="assets/dashboard-preview.svg" />
-</picture>
-
----
-
-## Capability Matrix
-
-| Capability | `vuln-scout` v4.0.0 | Prompt-Only Review Skills | External Analysis Server |
-| :--- | :---: | :---: | :---: |
-| Zero external server / Docker / `pip install` | Yes | Yes | No |
-| Linear-time `O(N)` multi-threaded engine (~40k LOC/s) | Yes | No | Yes |
-| Intra-procedural taint + sanitizer clearing (`AST` & `JS/TS`) | Yes | Partial | Yes |
-| AI/LLM OWASP LLM01/LLM05 & Sharp-Edges SAST | Yes | Partial | Partial |
-| Workspace hygiene (`.gitignore`, nested clones, >20 MB archives) | Yes | No | Partial |
-| Cross-repo Dead Code + Barrel Exports + PyPI/npm Deps | Yes | No | Partial |
-| 12-line CPD Copy-Paste Duplication & Cognitive Complexity | Yes | No | Yes |
-| Tarjan SCC Circular Dependency Detection (`ARCH-CIRCULAR-DEP`) | Yes | No | Partial |
-| Attack-Surface Coverage Ledger + 4-Gate Refuter (`fp-check`) | Yes | Partial | No |
-| OASIS SARIF 2.1.0 + Air-Gapped Dark/Light Executive Dashboard | Yes | No | SARIF via plugin |
-| 3-Tier ROI **"What Else Can Be Improved?"** Roadmap | Yes | Partial | No |
-
----
-
-## Large-Scale Benchmarks
-
-Measured using Python 3.13 standard library only (`--exclude` optional; workspace clutter is handled automatically via `scanner_hygiene.py`):
-
-| Codebase | Files | Code LOC | Wall Time | Verified Highlights |
-| :--- | :---: | :---: | :---: | :--- |
-| **Multi-Platform Enterprise Monorepo** *(TS/Next.js + Android + Windows)* | **726** | **71,032** | **3.95 s** | Auto-excluded `713 MB` clutter (`79.07%` -> `0.36%` dup), 0 cycles, caught `tsc@2.x` script bug, Android cleartext XML, CSRF/SSRF gaps |
-| **Synthetic Enterprise Monorepo** *(TS + Python)* | **2,001** | **195,342** | **4.93 s** | ~40k LOC/s throughput, Tarjan SCC cycle, variable taint & barrel protection |
-| **[fastapi/fastapi](https://github.com/fastapi/fastapi)** | **3,101** | **290,389** | **7.34 s** | Full AST + CPD + dependency cycle mapping with zero GHA injection FPs |
-| **[nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)** | **724** | **279,883** | **5.00 s** | `Security A` (`0 BLOCKER`/`CRITICAL`), exact cognitive complexity & `PY-SWALLOW-ERR` hits |
-| **[pallets/flask](https://github.com/pallets/flask)** | **231** | **27,184** | **0.66 s** | Detected `flask/__init__.py <-> app.py` cycle & complexity hotspots |
-| **[expressjs/express](https://github.com/expressjs/express)** | **216** | **20,666** | **0.36 s** | `PASSED` Quality Gate (`A/A/A/A`), zero false positives |
-
-<details>
-<summary><strong>Sample CLI Output & Full Rule Catalog Coverage</strong></summary>
-
-### Sample CLI Output
-
-```text
-# Vuln Scout Deterministic Scan — enterprise-platform
-
-Quality Gate: FAILED | Files: 726 | Code LOC: 71032 | Time: 3.954s | Duplication: 0.36% | SQALE Debt: 7630m (0.36%)
-Ratings: Security E | Reliability C | Maintainability A | Cleanliness E
-Attack Surface: 336 entrypoints | Cycles: 0
-
-Severity Breakdown: BLOCKER: 2 | CRITICAL: 4 | MAJOR: 341 | MINOR: 173 | INFO: 0
-
-Top Findings
-- [BLOCKER] SEC-PEM-KEY (CWE-798) config/secrets/dev-private.pem:1 — Private key material committed in source
-- [BLOCKER] SEC-SQLI-INTERP (CWE-89) services/billing/queries.ts:274 — SQL statement built via string interpolation
-- [MAJOR] SEC-FORWARDED-HOST-TRUST (CWE-346) apps/portal/src/middleware.ts:119 — Untrusted x-forwarded-host without trustProxy
-- [MAJOR] SEC-ANDROID-CLEARTEXT (CWE-319) mobile/android/app/src/main/res/xml/network_security_config.xml:8 — Global cleartextTrafficPermitted="true"
-- [MAJOR] BUG-NPM-TSC-SCRIPT (CWE-1104) package.json:15 — npm exec --workspace ... tsc resolves deprecated tsc@2.x
-- [MAJOR] BUG-NODE-URL-PATHNAME (CWE-73) tests/unit/audit-labels.test.mjs:7 — new URL(..., import.meta.url).pathname breaks on Windows
-```
-
-### Rule Catalog Coverage
-
-| Domain | Rule IDs & Detections |
-| :--- | :--- |
-| **Injection & Taint** | `SEC-SQLI-INTERP`, `SEC-PY-SQLI`, `SEC-NOSQLI`, `SEC-CMD-INJ`, `SEC-PY-CMD`, `SEC-XSS-SINK`, `SEC-PATH-TRAVERSAL`, `SEC-PY-YAML`, `SEC-PY-DESERIALIZE` |
-| **Auth, Crypto & SSRF** | `SEC-JWT-UNVERIFIED`, `SEC-TLS-DISABLED`, `SEC-PY-TLS`, `SEC-SSRF`, `SEC-URL-PREFIX-BYPASS`, `SEC-FORWARDED-HOST-TRUST`, `SEC-CORS-WILDCARD`, `SEC-WEAK-HASH`, `SEC-WEAK-RNG` |
-| **Secrets & Sharp-Edges** | `SEC-PEM-KEY`, `SEC-AWS-KEY`, `SEC-GH-TOKEN`, `SEC-STRIPE-KEY`, `SEC-SLACK-TOKEN`, `SEC-AI-KEY`, `SEC-DB-URI`, `SEC-HIGH-ENTROPY`, `SEC-SHARP-FALLBACK-SECRET`, `SEC-SHARP-MASS-ASSIGN`, `SEC-SHARP-OPEN-REDIRECT` |
-| **AI/LLM, Infra & Mobile** | `SEC-LLM-PROMPT-INJ`, `SEC-LLM-UNSAFE-EXEC`, `CI-GHA-INJECTION`, `CI-GHA-PR-TARGET`, `INFRA-DOCKER-LATEST`, `INFRA-DOCKER-ROOT`, `INFRA-DOCKER-CHMOD777`, `SEC-ANDROID-CLEARTEXT`, `SEC-ANDROID-DEBUGGABLE` |
-| **Bugs & Cross-Platform** | `BUG-EMPTY-CATCH`, `PY-BARE-EXCEPT`, `PY-SWALLOW-ERR`, `PY-MUTABLE-DEFAULT`, `PY-DUP-KEY`, `PY-IS-LITERAL`, `BUG-NPM-TSC-SCRIPT`, `BUG-NODE-URL-PATHNAME`, `PERF-LOOP-AWAIT-DB`, `PERF-PY-LOOP-IO` |
-| **Dead Code, Debt & Hygiene** | `DEAD-UNUSED-EXPORT`, `DEAD-ORPHAN-FILE`, `DEAD-UNUSED-DEP`, `DEAD-PY-IMPORT`, `DEAD-PY-PRIVATE-FUNC`, `PY-UNREACHABLE`, `DEAD-COMMENT-BLOCK`, `ARCH-CIRCULAR-DEP`, `SMELL-GOD-FILE`, `SMELL-COGNITIVE-HIGH`, `HYGIENE-NESTED-DUP-DIR`, `HYGIENE-LARGE-ARCHIVE` |
-
-</details>
-
----
-
-## Installation
-
-### Option 1 — Universal Skills CLI (Claude Code, Codex, Cursor, Gemini CLI, Antigravity)
 ```bash
 npx skills add Emirhanoks/vuln-scout-skill
 ```
 
-### Option 2 — Claude Code Plugin Marketplace
+Then ask your agent in plain language:
+
 ```text
-/plugin marketplace add Emirhanoks/vuln-scout-skill
-/plugin install vuln-scout@vuln-scout-skill
+Audit this repository for security issues, dead code and technical debt.
 ```
 
-### Option 3 — Claude.ai Web & Claude Desktop (Single-File ZIP)
-1. Download [`dist/vuln-scout.zip`](dist/vuln-scout.zip) from this repository (or the latest GitHub Release).
-2. Open **Settings / Customize -> Skills -> Upload skill** and upload `vuln-scout.zip`.
-3. Enable **Code Execution and File Creation** in Capabilities.
+Or in Turkish: *"kod tabanını SonarQube gibi tara, açıkları ve gereksiz kodları bul"*. The agent runs the bundled scanner, reviews the high-risk areas, disproves false positives, and returns a graded report with a prioritized fix plan.
 
-### Option 4 — Manual Global Install
-Copy [`skills/vuln-scout/`](skills/vuln-scout/) into `~/.claude/skills/vuln-scout/` (or `.claude/skills/vuln-scout/` inside a shared repository).
+> [!IMPORTANT]
+> **Read-only by default.** Vuln Scout never edits, deletes or commits anything unless you pass `--fix` and approve each change after reviewing the report.
 
 ---
 
-## Usage in AI Coding Agents
+## Why Vuln Scout
 
-Slash commands and natural-language triggers (English or Turkish):
-
-- `/vuln-scout` — Full standard repository audit (read-only by default)
-- `/vuln-scout src/ --deep` — Exhaustive coverage-led audit of `src/` with repo-wide dead-code checks
-- `/vuln-scout --quick` — Rapid baseline scan, test execution, `BLOCKER`/`CRITICAL` triage, and top 5 Quick Wins
-- `/vuln-scout --report --sarif` — Generates `VULN_SCOUT_REPORT.md`, `VULN_SCOUT_DASHBOARD.html`, and `VULN_SCOUT.sarif`
-- `/vuln-scout --fix` — Presents verified findings first, applies safe fixes only after explicit approval, and re-runs verification
+| Problem | What Vuln Scout does |
+| :--- | :--- |
+| AI code reviews invent line numbers and miss data-flow bugs | A deterministic Python engine produces the leads; [`validate_and_export.py`](skills/vuln-scout/scripts/validate_and_export.py) rejects any finding whose file or line does not exist on disk |
+| SonarQube needs Java, Docker and a database | Pure Python 3.8+ standard library. Runs in a terminal, an IDE agent, CI, or the Claude.ai sandbox |
+| Scanners drown teams in false positives | Every `BLOCKER`/`CRITICAL` lead goes through a 4-gate refuter (reachability, attacker control, sanitizer, exact location) before it is reported |
+| Reports say what is wrong but not what to do next | Each audit ends with a codebase-specific roadmap: Quick Wins, Mid-Term Refactors, Strategic Improvements |
 
 ---
 
-## Standalone CLI, SARIF Export & GitHub Actions CI
+## What it finds
 
-Run the zero-dependency engine directly in terminal or CI/CD pipelines:
+| Area | Examples |
+| :--- | :--- |
+| **Injection and taint** | SQL / NoSQL / command injection, XSS sinks, path traversal, unsafe YAML and pickle, intra-procedural taint with sanitizer clearing |
+| **Auth, crypto, SSRF** | Unverified JWTs, disabled TLS, SSRF, open redirects, forwarded-host trust, CORS wildcards, weak hashes and RNG |
+| **Secrets** | Private keys, AWS / GitHub / Stripe / Slack / AI provider keys, database URIs, high-entropy strings, fail-open secret fallbacks |
+| **AI / LLM** | Prompt injection into system prompts, model output passed to `eval`/shell, OWASP LLM Top 10 sharp edges |
+| **CI, containers, mobile** | GitHub Actions script injection and `pull_request_target`, Docker `latest`/root/`chmod 777`, Android cleartext and debuggable builds |
+| **Bugs** | Swallowed exceptions, bare `except`, mutable defaults, duplicate dict keys, `is` with literals, N+1 I/O inside loops |
+| **Dead code and architecture** | Unused exports, orphan files, unused dependencies and imports, circular dependencies (Tarjan SCC), copy-paste duplication, cognitive complexity, god files |
 
-```bash
-# 1. Deterministic O(N) scan + workspace hygiene + attack-surface coverage ledger
-python skills/vuln-scout/scripts/vuln_scout_scanner.py . \
-  --json-out audit.json \
-  --md-out VULN_SCOUT_RAW.md
+The full rule catalog with CWE and OWASP mappings is in [`references/security-sast-matrix.md`](skills/vuln-scout/references/security-sast-matrix.md).
 
-# Optional PR-diff / baseline / workspace clutter flags:
-python skills/vuln-scout/scripts/vuln_scout_scanner.py . \
-  --git-base origin/main \
-  --baseline previous_audit.json \
-  --exclude "vendor/**,generated/**" \
-  --json-out pr_audit.json
+---
 
-# 2. Verify every file:line claim, synchronize post-triage metrics, and export OASIS SARIF 2.1.0
-python skills/vuln-scout/scripts/validate_and_export.py \
-  --input audit.json \
-  --repo-root . \
-  --sync-summary \
-  --sarif-out VULN_SCOUT.sarif
+## How it works
 
-# 3. Render air-gapped Dark/Light interactive HTML executive dashboard
-python skills/vuln-scout/scripts/generate_dashboard.py \
-  --input audit.json \
-  --output VULN_SCOUT_DASHBOARD.html
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-architecture.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/pipeline-architecture-light.svg" />
+  <img alt="Six-stage audit pipeline: deterministic scan, live tests, semantic review, dead code verification, roadmap, validated report" src="assets/pipeline-architecture.svg" />
+</picture>
 
-### GitHub Code Scanning CI Example
+1. **Deterministic scan.** A multi-threaded, linear-time scanner builds a coverage ledger of every entry point and risky unit, respecting `.gitignore` and skipping nested clones and archives.
+2. **Live checks.** The agent runs the project's own tests, type checker, linter and dependency audit (`pytest`, `vitest`, `tsc`, `npm audit`, `pip-audit`, `go vet` and others) without changing anything.
+3. **Semantic review.** High-risk units are read by the agent for authorization gaps, race conditions and logic flaws a regex cannot see, then every serious lead is challenged by the false-positive refuter.
+4. **Dead-code verification.** Candidates are checked against framework entry points and barrel re-exports before being called dead.
+5. **Roadmap.** Improvements are tied to real files and ranked by impact against effort.
+6. **Validated delivery.** Findings are re-verified on disk, grades are recalculated, and the result is exported as Markdown, SARIF 2.1.0 and an offline HTML dashboard.
+
+---
+
+## The report
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-preview.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/dashboard-preview-light.svg" />
+  <img alt="Vuln Scout HTML dashboard with quality gate, A to E ratings, severity distribution and verified findings table" src="assets/dashboard-preview.svg" />
+</picture>
+
+A single self-contained HTML file: quality gate, A–E ratings for security, reliability, maintainability and cleanliness, sortable and searchable findings, CSV export, dark and light themes, and print-ready PDF styling. It makes no network requests, so it can be shared inside air-gapped environments.
+
+---
+
+## Install
+
+| Environment | Command |
+| :--- | :--- |
+| **Any agent** (Claude Code, Codex, Cursor, Gemini CLI, Antigravity) | `npx skills add Emirhanoks/vuln-scout-skill` |
+| **Claude Code plugin marketplace** | `/plugin marketplace add Emirhanoks/vuln-scout-skill` then `/plugin install vuln-scout@vuln-scout-skill` |
+| **Claude.ai and Claude Desktop** | Download [`dist/vuln-scout.zip`](dist/vuln-scout.zip), upload it under *Settings → Capabilities → Skills*, and enable code execution |
+| **Manual** | Copy [`skills/vuln-scout/`](skills/vuln-scout/) to `~/.claude/skills/vuln-scout/` (or `.claude/skills/` in a shared repo) |
+
+### Commands
+
+| Command | Behavior |
+| :--- | :--- |
+| `/vuln-scout` | Full read-only audit of the current repository |
+| `/vuln-scout src/ --deep` | Exhaustive review of `src/`, keeping repository-wide dead-code references |
+| `/vuln-scout --quick` | Fast scan, tests, `BLOCKER`/`CRITICAL` triage and top five quick wins |
+| `/vuln-scout --quick --git-base origin/main` | Same, limited to files changed in the current branch |
+| `/vuln-scout --report --sarif` | Writes `VULN_SCOUT_REPORT.md`, `VULN_SCOUT_DASHBOARD.html` and `VULN_SCOUT.sarif` |
+| `/vuln-scout --fix` | Reports first, applies only the fixes you approve, then re-runs tests and the scanner |
+
+---
+
+## Use it in CI (GitHub Code Scanning)
+
+The scanner also works without an agent:
 
 ```yaml
-- name: Run vuln-scout static scan & SARIF export
+- name: Vuln Scout scan
   run: |
     python skills/vuln-scout/scripts/vuln_scout_scanner.py . --json-out audit.json
-    python skills/vuln-scout/scripts/validate_and_export.py --input audit.json --repo-root . --sync-summary --sarif-out VULN_SCOUT.sarif
+    python skills/vuln-scout/scripts/validate_and_export.py \
+      --input audit.json --repo-root . --sync-summary --sarif-out VULN_SCOUT.sarif
 
-- name: Upload SARIF to GitHub Security tab
+- name: Upload to the GitHub Security tab
   uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: VULN_SCOUT.sarif
 ```
 
+<details>
+<summary><strong>All CLI options</strong></summary>
+
+```bash
+# Scan (JSON + Markdown)
+python skills/vuln-scout/scripts/vuln_scout_scanner.py <path> \
+  --json-out audit.json --md-out VULN_SCOUT_RAW.md \
+  [--git-base origin/main]          # only files changed against a ref
+  [--baseline previous_audit.json]  # report new vs. fixed findings
+  [--exclude "vendor/**,generated/**"] [--no-gitignore] [--include-clutter]
+
+# Validate every file:line, recalculate grades, export SARIF
+python skills/vuln-scout/scripts/validate_and_export.py \
+  --input audit.json --repo-root <path> --sync-summary --sarif-out VULN_SCOUT.sarif
+
+# Offline HTML dashboard
+python skills/vuln-scout/scripts/generate_dashboard.py \
+  --input audit.json --output VULN_SCOUT_DASHBOARD.html
+```
+
+</details>
+
 ---
 
-## Architecture
+## Benchmarks
+
+Python 3.13, standard library only, deterministic stage only (before agent triage).
+
+| Codebase | Files | Code LOC | Time | Notes |
+| :--- | ---: | ---: | ---: | :--- |
+| [fastapi/fastapi](https://github.com/fastapi/fastapi) | 3,101 | 290,389 | 7.3 s | Full AST, duplication and dependency-cycle mapping |
+| Synthetic TS + Python monorepo | 2,001 | 195,342 | 4.9 s | ~40k LOC/s, taint, cycles and barrel protection |
+| Private TS / Android / Windows monorepo | 726 | 71,032 | 4.0 s | 713 MB of clutter skipped automatically; caught committed key, SQL interpolation, Android cleartext |
+| [pallets/flask](https://github.com/pallets/flask) 3.0.3 | 223 | 25,051 | 0.6 s | Package import cycle and complexity hotspots; 21% fewer leads than v4.0.0 after library false-positive fixes |
+| [psf/requests](https://github.com/psf/requests) 2.32.3 | 84 | 10,843 | 0.3 s | 32% fewer leads than v4.0.0; test TLS fixtures no longer reported as critical |
+| [expressjs/express](https://github.com/expressjs/express) | 216 | 20,666 | 0.4 s | Quality gate passed |
+
+---
+
+## Compared with other approaches
+
+| | Vuln Scout | Prompt-only review skills | SonarQube / hosted SAST |
+| :--- | :---: | :---: | :---: |
+| No server, Docker or package install | Yes | Yes | No |
+| Deterministic, repeatable results | Yes | No | Yes |
+| Findings verified against real `file:line` | Yes | No | Yes |
+| Agent-driven review of authorization and logic flaws | Yes | Partial | No |
+| False-positive refutation before reporting | Yes | Partial | No |
+| Dead code, unused dependencies and circular dependencies | Yes | No | Partial |
+| SARIF 2.1.0 for GitHub Code Scanning | Yes | No | Via plugin |
+| Prioritized improvement roadmap | Yes | Partial | No |
+
+---
+
+## FAQ
+
+<details>
+<summary><strong>Is this a SonarQube alternative?</strong></summary>
+
+For teams that want SonarQube-style ratings, quality gates and dead-code detection without running a server, yes. It does not replace SonarQube's history tracking or organization dashboards; it focuses on fast, verified audits inside an AI coding workflow and in CI via SARIF.
+</details>
+
+<details>
+<summary><strong>Does it send my code anywhere?</strong></summary>
+
+No. The scripts make no network calls and collect no telemetry. Your agent sees the code as it normally would; the scanner itself is fully offline. See [SECURITY.md](SECURITY.md).
+</details>
+
+<details>
+<summary><strong>Which languages are supported?</strong></summary>
+
+Deep AST analysis for Python; taint and pattern analysis for JavaScript and TypeScript; security and structure rules for Go, Java, C#, PHP, Ruby, Kotlin and Rust; plus Dockerfiles, GitHub Actions workflows and Android XML.
+</details>
+
+<details>
+<summary><strong>How do I keep false positives down?</strong></summary>
+
+The deterministic stage reports *leads*. The agent then classifies each serious one as `confirmed`, `needs_verification` or `rejected_fp`, and `--sync-summary` recalculates the grades from what remains. Use `--exclude` for generated code and `--baseline` to see only new findings.
+</details>
+
+---
+
+## Project layout
+
+<details>
+<summary><strong>Repository tree</strong></summary>
 
 ```text
 vuln-scout-skill/
-├── .claude-plugin/
-│   ├── marketplace.json               # Marketplace plugin index (v4.0.0)
-│   └── plugin.json                    # Plugin manifest (v4.0.0)
-├── .github/
-│   ├── CODEOWNERS                     # Repository review ownership
-│   ├── ISSUE_TEMPLATE/                # Bug report & rule request YAML forms
-│   ├── PULL_REQUEST_TEMPLATE.md       # Corporate PR verification checklist
-│   └── workflows/
-│       ├── ci.yml                     # Python 3.11 / 3.12 / 3.13 QA & Self-Audit CI
-│       └── pages.yml                  # GitHub Pages corporate landing deployment
-├── assets/
-│   ├── dashboard-preview.svg          # Dark-mode dashboard preview SVG
-│   ├── dashboard-preview-light.svg    # Light-mode dashboard preview SVG
-│   ├── hero-banner.svg                # Dark-mode corporate hero banner
-│   ├── hero-banner-light.svg          # Light-mode corporate hero banner
-│   ├── pipeline-architecture.svg      # Dark-mode 6-stage pipeline diagram
-│   ├── pipeline-architecture-light.svg# Light-mode 6-stage pipeline diagram
-│   └── social-preview.png             # 1280x640 GitHub Social Preview graphic
-├── dist/
-│   └── vuln-scout.zip                 # POSIX-compliant archive for Claude.ai / Desktop
-├── docs/
-│   └── index.html                     # Self-contained corporate GitHub Pages site
+├── .claude-plugin/            Plugin and marketplace manifests
+├── .github/                   CI (Python 3.11–3.13), Pages deploy, issue and PR templates
+├── assets/                    Dark and light SVG banners, pipeline and dashboard previews
+├── dist/vuln-scout.zip        Upload-ready package for Claude.ai and Claude Desktop
+├── docs/index.html            Product site (GitHub Pages)
 ├── skills/vuln-scout/
-│   ├── SKILL.md                       # 6-stage runbook & engineering discipline guardrails
-│   ├── references/
-│   │   ├── ai-llm-and-sharp-edges.md
-│   │   ├── improvement-roadmap-template.md
-│   │   ├── quality-deadcode-architecture.md
-│   │   └── security-sast-matrix.md
-│   └── scripts/
-│       ├── dashboard_script.py        # Client-side filtering, sorting & CSV export JS
-│       ├── dashboard_styles.py        # Swiss-Corporate Dark/Light & print CSS tokens
-│       ├── dashboard_template.py      # Air-gapped HTML5 semantic dashboard composer
-│       ├── generate_dashboard.py      # Interactive HTML executive dashboard generator
-│       ├── scanner_config.py          # Shared constants, PyPI aliases & exemptions
-│       ├── scanner_graph_cpd.py       # Dead code graph, Tarjan SCC, npm checks & CPD
-│       ├── scanner_hygiene.py         # .gitignore, non-git secret guard, dup dirs & archives
-│       ├── scanner_multilang.py       # Multi-lang & Android XML SAST, secrets & JS taint
-│       ├── scanner_python_ast.py      # Python AST cognitive complexity & taint clearing
-│       ├── scanner_surface.py         # Attack-surface mapper & coverage ledger
-│       ├── validate_and_export.py     # Disk file:line validator, --sync-summary & SARIF 2.1
-│       └── vuln_scout_scanner.py      # CLI orchestrator & SQALE Quality Gate engine
-├── tests/
-│   └── run_qa_suite.py                # 12-scenario automated QA, UI & self-audit suite
-├── CHANGELOG.md                       # Semantic version release history
-├── CONTRIBUTING.md                    # Contribution guide & strict self-audit criteria
-├── LICENSE                            # MIT License
-├── README.md                          # English documentation
-├── README.tr.md                       # Turkish documentation
-└── SECURITY.md                        # Security guarantees & disclosure policy
+│   ├── SKILL.md               Six-stage audit runbook the agent follows
+│   ├── references/            Rule matrix, AI/LLM checks, dead-code rules, roadmap template
+│   └── scripts/               Scanner, validator / SARIF exporter, dashboard generator
+├── tests/run_qa_suite.py      13-scenario QA suite, including a self-audit that must stay at zero findings
+└── tools/build_dist.py        Reproducible build for dist/vuln-scout.zip
 ```
 
----
+</details>
 
-## Verification & Self-Audit
+## Contributing
 
-Run the complete 12-scenario QA suite (FinTech SAST, Python FastAPI AST, Polyglot Go/Java/C#/PHP, Golden Clean Baseline, Adversarial ReDoS/XSS/SARIF Hallucination Guard, Self-Audit & Packaging Parity, Taint/Cycles/Barrels, 500-file Scale Throughput, Real-World Monorepo Regression Suite, and Brand Consistency & Corporate UI Checks):
+Run the QA suite before opening a pull request. It scans the repository itself and fails on any finding, and it fails if `dist/vuln-scout.zip` is out of date.
 
 ```bash
 python -B tests/run_qa_suite.py
+python tools/build_dist.py   # after changing anything under skills/vuln-scout/
 ```
 
----
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Released under the [MIT License](LICENSE).
 
-| Documentation | Governance | Releases & Security | Ecosystem |
-| :--- | :--- | :--- | :--- |
-| [English README](README.md) | [Contributing Guide](CONTRIBUTING.md) | [Security Policy](SECURITY.md) | [Product Site](https://emirhanoks.github.io/vuln-scout-skill/) |
-| [Türkçe README](README.tr.md) | [PR Template](.github/PULL_REQUEST_TEMPLATE.md) | [Changelog](CHANGELOG.md) | [Skill Runbook](skills/vuln-scout/SKILL.md) |
-| [MIT License](LICENSE) | [Code Owners](.github/CODEOWNERS) | [QA & Self-Audit CI](.github/workflows/ci.yml) | [Plugin Manifest](.claude-plugin/plugin.json) |
+<div align="center">
+
+If Vuln Scout saved you a review cycle, a star helps other developers find it.
+
+</div>

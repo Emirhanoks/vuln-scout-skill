@@ -59,7 +59,7 @@ DASHBOARD_JS = """
 
     document.getElementById("eyebrowText").textContent = L.eyebrow;
     const s = DATA.summary || {};
-    const ratings = DATA.ratings || s.ratings || {};
+    const ratings = { ...(s.ratings || {}), ...(DATA.ratings || {}) };
     const gate = s.quality_gate || "WARN";
     const gateEl = document.getElementById("gateBadge");
     gateEl.textContent = "QUALITY GATE: " + gate;
@@ -68,7 +68,7 @@ DASHBOARD_JS = """
     const fws = (DATA.frameworks || []).join(" · ") || "Generic";
     const bdiff = s.baseline_diff ? ` · Baseline: +${s.baseline_diff.new_findings} new / ${s.baseline_diff.resolved_findings} resolved` : "";
     document.getElementById("metaLine").textContent = `${DATA.target_path || ""} · ${fws}${bdiff}`;
-    document.getElementById("footerMeta").textContent = `Vuln Scout v4.0.0 · Scan ${DATA.scan_duration_sec ?? 0}s · Air-Gapped Offline Report`;
+    document.getElementById("footerMeta").textContent = `Vuln Scout v4.1.0 · Scan ${DATA.scan_duration_sec ?? 0}s · Air-Gapped Offline Report`;
 
     if (DATA.executive_summary) {
       const es = document.getElementById("execSummaryCard");

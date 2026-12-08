@@ -109,6 +109,25 @@ def validate_audit_data(
     return errors, stats
 
 
+_GRADE_ORDER = "ABCDE"
+
+
+def _apply_failing_tests(data: Dict[str, Any], graded: Dict[str, Any]) -> None:
+    """Failing test/build checks cap Reliability at D and fail the gate, per the quality-gate rubric."""
+    failing = [
+        t for t in (data.get("test_execution") or [])
+        if str(t.get("status", "")).strip().lower() == "failed"
+        and any(k in str(t.get("check", "")).lower() for k in ("test", "build", "typecheck"))
+    ]
+    if not failing:
+        return
+    ratings = graded.setdefault("ratings", {})
+    current = ratings.get("reliability", "A")
+    ratings["reliability"] = max(current, "D", key=_GRADE_ORDER.index)
+    graded["quality_gate"] = "FAILED"
+    graded["failing_checks"] = [str(t.get("check")) for t in failing]
+
+
 def sync_summary_metrics(data: Dict[str, Any]) -> None:
     """Recalculate active finding counts, SQALE debt, and grades after triage and semantic additions."""
     summary = data.setdefault("summary", {})
@@ -126,6 +145,7 @@ def sync_summary_metrics(data: Dict[str, Any]) -> None:
     test_health = (data.get("ratings") or {}).get("test_health") or (summary.get("ratings") or {}).get("test_health")
     if test_health:
         graded["ratings"]["test_health"] = test_health
+    _apply_failing_tests(data, graded)
     summary.update(graded)
     if isinstance(data.get("ratings"), dict):
         data["ratings"] = dict(graded["ratings"])
@@ -176,7 +196,7 @@ def build_sarif(data: Dict[str, Any]) -> Dict[str, Any]:
             "tool": {
                 "driver": {
                     "name": "vuln-scout",
-                    "version": "4.0.0",
+                    "version": "4.1.0",
                     "informationUri": "https://github.com/Emirhanoks/vuln-scout-skill",
                     "rules": list(rules_map.values()),
                 }

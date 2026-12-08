@@ -93,15 +93,47 @@ def _parse_npm_manifest(rel_path: str, text: str) -> Optional[Dict[str, Any]]:
     }
 
 
+_VIA_RE = re.compile(r"^#\s*via\b(.*)$")
+_DIRECT_VIA_MARKERS = ("-r ", "-c ", "pyproject.toml", "setup.py", "setup.cfg", "requirements")
+_PEP508_NAME_RE = re.compile(r"^\s*([A-Za-z][A-Za-z0-9_.-]*)")
+
+
+def _via_is_transitive(lines: List[str], start: int) -> bool:
+    """True when a pip-compile / uv '# via' annotation names only other packages (transitive pin)."""
+    vias: List[str] = []
+    for nxt in lines[start:start + 12]:
+        t = nxt.strip()
+        if not t.startswith("#"):
+            break
+        m = _VIA_RE.match(t)
+        body = m.group(1) if m else (t.lstrip("#").strip() if vias else "")
+        if m or vias:
+            vias.append(body.strip())
+    joined = " ".join(v for v in vias if v)
+    return bool(vias) and not any(k in joined for k in _DIRECT_VIA_MARKERS)
+
+
 def _parse_requirements(rel_path: str, text: str) -> Dict[str, Any]:
     deps: List[Tuple[int, str]] = []
-    for idx, raw in enumerate(text.splitlines(), start=1):
+    lines = text.splitlines()
+    for idx, raw in enumerate(lines, start=1):
         s = raw.strip()
         if s and not s.startswith(("#", "-")):
-            pkg = re.split(r"[=<>!~;\[\s]", s, maxsplit=1)[0].strip()
-            if pkg:
+            pkg = re.split(r"[=<>!~;\[\s@]", s, maxsplit=1)[0].strip()
+            if pkg and not _via_is_transitive(lines, idx):
                 deps.append((idx, pkg))
     return {"kind": "pip_req", "file": rel_path, "deps": deps}
+
+
+def _pep508_names(fragment: str) -> List[str]:
+    """Return leading distribution names from each quoted PEP 508 string in a TOML fragment."""
+    names: List[str] = []
+    for m in re.finditer(r"\"([^\"]*)\"|'([^']*)'", fragment):
+        body = m.group(1) if m.group(1) is not None else m.group(2)
+        hit = _PEP508_NAME_RE.match(body)
+        if hit:
+            names.append(hit.group(1))
+    return names
 
 
 def _parse_pyproject(rel_path: str, text: str) -> Dict[str, Any]:
@@ -109,10 +141,10 @@ def _parse_pyproject(rel_path: str, text: str) -> Dict[str, Any]:
     in_list = False
     for idx, raw in enumerate(text.splitlines(), start=1):
         s = raw.strip()
-        if s.startswith("dependencies") and "[" in s:
-            in_list = True
+        starts = s.startswith("dependencies") and "[" in s
+        in_list = in_list or starts
         if in_list:
-            deps.extend((idx, m.group(1)) for m in re.finditer(r"""["']([A-Za-z0-9_.-]+)""", s))
+            deps.extend((idx, n) for n in _pep508_names(s.split("=", 1)[-1] if starts else s))
             in_list = "]" not in s
     return {"kind": "pyproject", "file": rel_path, "deps": deps}
 

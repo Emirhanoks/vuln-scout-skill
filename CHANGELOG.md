@@ -2,6 +2,26 @@
 
 All notable changes to `vuln-scout` (`Emirhanoks/vuln-scout-skill`) are documented in this file.
 
+## [4.1.0] - 2026-12-08
+
+### Fixed
+- **Python library false positives** found by scanning flask 3.0.3 and requests 2.32.3 (21% and 32% fewer leads):
+  - `DEAD-PY-IMPORT` no longer flags names re-exported by compat/shim modules and imported elsewhere (`from .compat import urljoin`).
+  - `import typing as t` used in `if t.TYPE_CHECKING:` is now counted as used; names in string forward-reference annotations are counted too.
+  - `DEAD-UNUSED-DEP` no longer treats PEP 508 environment markers (`python_version < '3.10'`) as packages, and skips transitive pins annotated `# via` by pip-compile / uv.
+  - `SEC-PY-TLS` (`verify=False`) is no longer reported inside test code; committed `SEC-PEM-KEY` test fixtures drop to `MINOR` with a fixture note.
+- **`--sync-summary` honours failing tests**: a `Failed` test, build or typecheck row in `test_execution` now caps Reliability at `D` and fails the gate, matching the published rubric.
+- **Dashboard grades**: a partial top-level `ratings` object (e.g. only `test_health`) no longer replaces computed grades with placeholder `B` values.
+
+### Changed
+- **SKILL.md runbook** rewritten after behavioral testing with a fresh agent: defines `<skill-dir>`, a per-run `<out>` work directory outside the target, a deliverables table, `python3`/`python` selection, git snapshots before and after, cache-free test commands (`-p no:cacheprovider`, `--no-cache`, `PYTHONDONTWRITEBYTECODE=1`) so Stage 2 is truly read-only, and where `verdict` / `review_status` live.
+- **Enriched JSON schema** documented field by field, including which grades are recomputed and which are taken from input.
+- **README / README.tr** restructured around a 30-second quick start, plain-language feature tables and an FAQ; Pages site gains Open Graph, Twitter card, canonical URL and JSON-LD metadata; new social preview generated from `assets/social-preview.svg`.
+
+### Added
+- `tools/build_dist.py` for a reproducible `dist/vuln-scout.zip`.
+- QA Scenario 13 (Python library false-positive guards and failing-test gate); Scenario 7/8 now verifies ZIP contents byte-for-byte.
+
 ## [4.0.0] - 2026-12-08
 
 ### Changed

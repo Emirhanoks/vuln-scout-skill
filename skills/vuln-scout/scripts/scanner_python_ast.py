@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from typing import Any, Dict, List, Set, Tuple
 
 from scanner_config import SAFE_SANITIZER_FUNCS, make_finding
@@ -143,7 +144,7 @@ def _check_eval_and_exec(rel_path: str, node: ast.Call, fn: str, is_test: bool) 
 
 
 def _check_attr_sinks(
-    rel_path: str, node: ast.Call, fn: str, taint: Tuple[Set[str], Set[str], Set[str]]
+    rel_path: str, node: ast.Call, fn: str, taint: Tuple[Set[str], Set[str], Set[str]], is_test: bool = False
 ) -> List[Dict[str, Any]]:
     tainted_sql, _, safe_vars = taint
     findings: List[Dict[str, Any]] = []
@@ -157,7 +158,7 @@ def _check_attr_sinks(
                 "remediation": "Use parameterized queries (e.g., cursor.execute('SELECT ... WHERE id = %s', (uid,))).",
                 "cwe": "CWE-89", "owasp": "A03:2021-Injection",
             }))
-    if _kw_is_bool(node, "verify", False):
+    if _kw_is_bool(node, "verify", False) and not is_test:
         findings.append(make_finding("SEC-PY-TLS", "CRITICAL", "SECURITY", loc, {
             "message": "TLS certificate verification explicitly disabled (verify=False).",
             "remediation": "Enable TLS verification or specify a trusted CA bundle.",
@@ -180,7 +181,7 @@ def _check_security_call(
     _, tainted_cmd, safe_vars = taint
     findings = _check_sharp_env_fallback(rel_path, node, fn)
     findings.extend(_check_eval_and_exec(rel_path, node, fn, is_test))
-    findings.extend(_check_attr_sinks(rel_path, node, fn, taint))
+    findings.extend(_check_attr_sinks(rel_path, node, fn, taint, is_test))
 
     if fn in {"pickle.load", "pickle.loads", "marshal.load", "marshal.loads"} and not is_test:
         findings.append(make_finding("SEC-PY-DESERIALIZE", "CRITICAL", "SECURITY", loc, {
@@ -270,6 +271,10 @@ def _is_framework_decorated(node: ast.AST) -> bool:
     return False
 
 
+_ANNOTATION_STR_RE = re.compile(r"^[A-Za-z_][\w\.\[\], |\"'()]*$")
+_IDENT_RE = re.compile(r"[A-Za-z_]\w*")
+
+
 class _PythonModuleVisitor(ast.NodeVisitor):
     """Collect AST findings, intra-procedural taint, imports, and metrics."""
 
@@ -280,6 +285,7 @@ class _PythonModuleVisitor(ast.NodeVisitor):
         self.imported: Dict[str, Tuple[int, str]] = {}
         self.imported_specs: List[str] = []
         self.reexported_specs: List[str] = []
+        self.from_import_names: List[Tuple[str, str]] = []
         self.used_names: Set[str] = set()
         self.private_defs: Dict[str, int] = {}
         self.public_defs: List[Tuple[str, int]] = []
@@ -296,6 +302,11 @@ class _PythonModuleVisitor(ast.NodeVisitor):
     def visit_Attribute(self, node: ast.Attribute) -> None:
         self.used_names.add(node.attr)
         self.generic_visit(node)
+
+    def visit_Constant(self, node: ast.Constant) -> None:
+        val = node.value
+        if isinstance(val, str) and 0 < len(val) <= 200 and _ANNOTATION_STR_RE.match(val):
+            self.used_names.update(_IDENT_RE.findall(val))
 
     def visit_Assign(self, node: ast.Assign) -> None:
         for t in node.targets:
@@ -331,12 +342,16 @@ class _PythonModuleVisitor(ast.NodeVisitor):
                 self.reexported_specs.append(spec)
         for alias in node.names:
             if alias.name != "*":
+                self.from_import_names.append((node.module or "", alias.name))
                 local = alias.asname or alias.name
                 self.imported[local] = (node.lineno, f"{node.module or ''}.{alias.name}")
 
     def visit_If(self, node: ast.If) -> None:
         dump = ast.dump(node.test)
         if "TYPE_CHECKING" in dump:
+            self.visit(node.test)
+            for child in node.orelse:
+                self.visit(child)
             return
         if "__name__" in dump and "__main__" in dump:
             self.has_main_guard = True
@@ -456,7 +471,7 @@ def analyze_python_ast(rel_path: str, source: str, is_test: bool) -> Dict[str, A
             "message": f"Python syntax error: {exc.msg}",
             "remediation": "Fix the syntax error before running or deploying this module.",
         })
-        return {"findings": [err], "func_metrics": [], "public_defs": [], "has_entrypoint": False, "imported_specs": [], "reexported_specs": []}
+        return {"findings": [err], "func_metrics": [], "public_defs": [], "has_entrypoint": False, "imported_specs": [], "reexported_specs": [], "from_import_names": []}
 
     lines = source.splitlines()
     visitor = _PythonModuleVisitor(rel_path, is_test)
@@ -485,4 +500,5 @@ def analyze_python_ast(rel_path: str, source: str, is_test: bool) -> Dict[str, A
         "has_entrypoint": visitor.has_main_guard,
         "imported_specs": visitor.imported_specs,
         "reexported_specs": visitor.reexported_specs,
+        "from_import_names": visitor.from_import_names,
     }

@@ -10,14 +10,15 @@ Thank you for helping improve `vuln-scout`. Every contribution must preserve zer
    - Keep code modules at or below `500` code lines.
    - Keep function cognitive complexity at or below `15` and function parameters at or below `6`.
    - Avoid leaving unused exports, unused imports, or empty exception handlers.
-4. **Keep Installed Mirror & ZIP in Sync**: Whenever editing anything under `skills/vuln-scout/`, rebuild `dist/vuln-scout.zip` with POSIX forward slashes and mirror `skills/vuln-scout/` to `~/.claude/skills/vuln-scout/`.
+4. **Keep the ZIP in Sync**: Whenever editing anything under `skills/vuln-scout/`, run `python tools/build_dist.py`. The QA suite compares the archive byte-for-byte with the sources and fails if it is stale. If you keep a local install at `~/.claude/skills/vuln-scout/`, mirror the folder there too.
+5. **Regression First**: When fixing a false positive or a missed detection, add a failing fixture to `tests/run_qa_suite.py` before changing the scanner.
 
 ## Local Verification
 
-Run the 12-scenario QA and self-audit suite before committing:
+Run the 13-scenario QA and self-audit suite before committing:
 
 ```bash
 python -B tests/run_qa_suite.py
 ```
 
-Ensure all 12 scenarios pass (`ALL 12 QA SCENARIOS PASSED 100%!`), zero emojis exist in modified files, and CI passes cleanly across Python 3.11, 3.12, and 3.13.
+Ensure all 13 scenarios pass (`ALL 13 QA SCENARIOS PASSED 100%!`), zero emojis exist in modified files, and CI passes cleanly across Python 3.11, 3.12, and 3.13.

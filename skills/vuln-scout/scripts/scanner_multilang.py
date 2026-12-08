@@ -154,17 +154,26 @@ def _is_env_or_mock_db_uri(raw: str) -> bool:
     return bool(dm and (ENV_PLACEHOLDER_RE.search(dm.group(2)) or is_mock_value(dm.group(2))))
 
 
+def _known_secret_hits(rel_path: str, idx: int, raw: str, is_test: bool) -> List[Dict[str, Any]]:
+    hits: List[Dict[str, Any]] = []
+    for rule_id, pat, sev, msg in KNOWN_SECRET_PATTERNS:
+        m = pat.search(raw)
+        if not m or is_mock_value(raw) or is_mock_value(m.group(0)) or (rule_id == "SEC-DB-URI" and _is_env_or_mock_db_uri(raw)):
+            continue
+        test_sev = "MINOR" if rule_id == "SEC-PEM-KEY" else "MAJOR"
+        hits.append(make_finding(rule_id, test_sev if is_test else sev, "SECURITY", (rel_path, idx), {
+            "message": f"{msg} (test fixture: confirm it is throwaway and never trusted)" if is_test else msg,
+            "remediation": "Revoke credential immediately and move to secret manager.",
+            "cwe": "CWE-798", "owasp": "A07:2021-Auth-Failures", "evidence": raw,
+        }))
+    return hits
+
+
 def _check_secrets_on_line(rel_path: str, idx: int, raw: str, is_test: bool) -> List[Dict[str, Any]]:
     findings: List[Dict[str, Any]] = []
     if "re.compile(" in raw or "new RegExp(" in raw:
         return findings
-    for rule_id, pat, sev, msg in KNOWN_SECRET_PATTERNS:
-        m = pat.search(raw)
-        if m and not (is_mock_value(raw) or is_mock_value(m.group(0)) or (rule_id == "SEC-DB-URI" and _is_env_or_mock_db_uri(raw))):
-            findings.append(make_finding(rule_id, "MAJOR" if is_test else sev, "SECURITY", (rel_path, idx), {
-                "message": msg, "remediation": "Revoke credential immediately and move to secret manager.",
-                "cwe": "CWE-798", "owasp": "A07:2021-Auth-Failures", "evidence": raw,
-            }))
+    findings.extend(_known_secret_hits(rel_path, idx, raw, is_test))
     for m in SECRET_ASSIGN_RE.finditer(raw):
         var_name, _, val = m.groups()
         if not is_mock_value(val) and len(val) >= 20 and shannon_entropy(val) >= 4.2 and " " not in val:

@@ -40,7 +40,7 @@
 
   <!-- Left Typography Block -->
   <text x="196" y="114" font-family="IBM Plex Sans, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="2.2" fill="#1d4ed8">
-    ENTERPRISE CODE SECURITY &amp; QUALITY INTELLIGENCE &#183; V4.0.0
+    ENTERPRISE CODE SECURITY &amp; QUALITY INTELLIGENCE &#183; V4.1.0
   </text>
   <text x="194" y="168" font-family="IBM Plex Sans, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="52" font-weight="800" letter-spacing="-1.2" fill="#0f172a">
     Vuln Scout
@@ -94,6 +94,6 @@
 
     <rect x="176" y="134" width="144" height="74" rx="10" fill="#f8fafc" stroke="#e2e8f0" />
     <text x="190" y="158" font-size="11" font-weight="600" fill="#475569">SELF-AUDIT</text>
-    <text x="190" y="188" font-size="20" font-weight="800" fill="#059669">12/12 PASS</text>
+    <text x="190" y="188" font-size="20" font-weight="800" fill="#059669">13/13 PASS</text>
   </g>
 </svg>

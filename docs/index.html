@@ -3,8 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vuln Scout — Enterprise Deterministic SAST &amp; Code Intelligence</title>
-  <meta name="description" content="Zero-dependency O(N) deterministic SAST, intra-procedural taint tracking, Tarjan circular-dependency & dead-code graphs, OASIS SARIF 2.1.0, and air-gapped HTML executive reports." />
+  <title>Vuln Scout — SonarQube-style security &amp; code quality audits for AI coding agents</title>
+  <meta name="description" content="Open-source agent skill for Claude Code, Codex, Cursor and Gemini CLI: zero-dependency SAST, taint tracking, secrets, dead code, circular dependencies, SARIF 2.1.0 and an offline HTML report. Every finding verified against a real file:line." />
+  <meta name="keywords" content="Claude Code skill, AI code review, SAST, SonarQube alternative, security audit, dead code detection, SARIF, Codex, Cursor, Gemini CLI, agent skills" />
+  <meta name="author" content="Emirhanoks" />
+  <link rel="canonical" href="https://emirhanoks.github.io/vuln-scout-skill/" />
+  <meta name="theme-color" content="#090d16" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Vuln Scout" />
+  <meta property="og:title" content="Vuln Scout — security &amp; code quality audits for AI coding agents" />
+  <meta property="og:description" content="Zero-dependency SAST, dead code and circular dependency detection with verified file:line findings, SARIF 2.1.0 and an offline HTML report." />
+  <meta property="og:url" content="https://emirhanoks.github.io/vuln-scout-skill/" />
+  <meta property="og:image" content="https://emirhanoks.github.io/vuln-scout-skill/social-preview.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Vuln Scout — security &amp; code quality audits for AI coding agents" />
+  <meta name="twitter:description" content="SonarQube-style audits inside Claude Code, Codex, Cursor and Gemini CLI. No server, no Docker, no pip install." />
+  <meta name="twitter:image" content="https://emirhanoks.github.io/vuln-scout-skill/social-preview.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Vuln Scout",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows, macOS, Linux",
+    "softwareVersion": "4.1.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "description": "Agent skill for zero-dependency security and code-quality audits with verified findings, SARIF 2.1.0 export and an offline HTML report.",
+    "url": "https://emirhanoks.github.io/vuln-scout-skill/",
+    "codeRepository": "https://github.com/Emirhanoks/vuln-scout-skill",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Emirhanoks", "url": "https://github.com/Emirhanoks" }
+  }
+  </script>
   <style>
     :root {
       --bg: #090d16; --bg-nav: rgba(9, 13, 22, 0.9); --surface: #0f172a; --surface-2: #162033;
@@ -222,7 +254,7 @@
           </svg>
         </span>
         <span>Vuln Scout</span>
-        <span class="ver-pill">v4.0.0</span>
+        <span class="ver-pill">v4.1.0</span>
       </a>
       <div class="nav-links">
         <a href="#capabilities">Capabilities</a>
@@ -392,7 +424,7 @@
               <polyline points="9 12.2 11.2 14.4 15.5 9.8"></polyline>
             </svg>
           </span>
-          <span>Vuln Scout v4.0.0</span>
+          <span>Vuln Scout v4.1.0</span>
         </div>
         <p style="margin:0; max-width:340px;">Enterprise-grade deterministic SAST, taint tracking, quality gate scoring, and air-gapped executive reporting for AI coding agents.</p>
       </div>
