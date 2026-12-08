@@ -196,7 +196,7 @@ def build_sarif(data: Dict[str, Any]) -> Dict[str, Any]:
             "tool": {
                 "driver": {
                     "name": "vuln-scout",
-                    "version": "4.4.0",
+                    "version": "4.4.1",
                     "informationUri": "https://github.com/Emirhanoks/vuln-scout-skill",
                     "rules": list(rules_map.values()),
                 }

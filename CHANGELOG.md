@@ -2,6 +2,21 @@
 
 All notable changes to `vuln-scout` (`Emirhanoks/vuln-scout-skill`) are documented in this file.
 
+## [4.4.1] - 2026-12-08
+
+### Security
+- **`--deep-ast` no longer executes code from the audited repository.** v4.4.0 loaded `typescript` from the target's `node_modules`, so a repository could ship a booby-trapped `node_modules/typescript` and run code on the auditor's machine or in CI (including next to the PR-comment token). TypeScript now comes only from a global install or `VULN_SCOUT_TYPESCRIPT`; QA scenario 21 plants a malicious package to keep it that way. The AST pass also no longer crashes the scan on a timeout.
+- The PR-comment helper only edits a comment the bot itself posted, not any comment that contains its marker.
+
+### Fixed
+- `--osv` queried `^`/`~` ranges in `package.json` as if they were installed versions, reporting advisories already fixed by the installed release. It now uses exact pins only and prefers `package-lock.json` when present. Matches are `MAJOR` with `Needs Verification`, since the batch API does not return advisory severity.
+- The weekly benchmark workflow now checks out each project at the pinned commit its answer key was written for, instead of today's `HEAD`.
+
+### Documentation
+- Juice Shop write-up: added the limits of the three agent runs (only summaries published, Juice Shop is well known to models, the Stage 3 checklist was tuned on it, 15-line vs 2-line match window) and both scanner precision figures (45/48 high-confidence, 46/57 all leads).
+- Multi-language write-up: the 100% figures are now described as hand-picked samples, and an unselected check of all 19 DVWA modules is added (intended vulnerability found in 5, some lead in 11).
+- README, README.tr and SECURITY.md describe the two opt-in network features instead of claiming no network calls at all.
+
 ## [4.4.0] - 2026-12-08
 
 ### Added

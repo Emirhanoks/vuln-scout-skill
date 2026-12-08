@@ -68,7 +68,7 @@ Always list the absolute paths of every file you produced at the end of the repo
 <py> -B <skill-dir>/scripts/vuln_scout_scanner.py <target> --json-out <out>/raw.json --md-out <out>/raw.md
 ```
 
-*(Optional: `--exclude "docs_src/**,examples/**"`, `--git-base origin/main`, `--baseline <previous raw.json>`, `--no-gitignore`, `--include-clutter`.)* The command prints nothing on success; read `<out>/raw.json`.
+*(Optional: `--exclude "docs_src/**,examples/**"`, `--git-base origin/main`, `--baseline <previous raw.json>`, `--no-gitignore`, `--include-clutter`.)* Two flags change what the scan touches: `--osv` sends dependency names and versions to api.osv.dev, so add it only when the user has agreed to network access; `--deep-ast` needs a global TypeScript install (`npm i -g typescript`) and never loads the target's own `node_modules`. The command prints nothing on success; read `<out>/raw.json`.
 
 Inspect `workspace_hygiene`, `attack_surface`, `coverage_ledger`, `architecture_cycles`, `findings`, `duplication_blocks`, `hotspots`, and the SQALE baseline in `summary`. Scanner findings are **leads**, not verdicts. If a static-analysis MCP server is connected in this session, cross-reference its active issues too.
 

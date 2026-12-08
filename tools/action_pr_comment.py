@@ -75,7 +75,11 @@ def post_or_update_pr_comment(body_md: str) -> str:
     comments_url = f"https://api.github.com/repos/{repo}/issues/{pr_num}/comments?per_page=100"
     try:
         existing: List[Dict[str, Any]] = _gh_request(comments_url, token)
-        match = next((c for c in existing if MARKER in str(c.get("body", ""))), None)
+        match = next(
+            (c for c in existing
+             if MARKER in str(c.get("body", "")) and (c.get("user") or {}).get("type") == "Bot"),
+            None,
+        )  # only ever edit a comment the bot itself posted, never one a person wrote with the marker in it
         if match:
             _gh_request(f"https://api.github.com/repos/{repo}/issues/comments/{match['id']}", token, "PATCH", {"body": body_md})
             return f"updated comment {match['id']}"

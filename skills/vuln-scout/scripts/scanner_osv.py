@@ -13,7 +13,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from scanner_config import make_finding
 
 OSV_BATCH_URL = "https://api.osv.dev/v1/querybatch"
-_SEMVER_PIN_RE = re.compile(r"^[\^~=v\s]*(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$")
+_SEMVER_PIN_RE = re.compile(r"^[=v\s]*(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$")
 _REQ_PIN_RE = re.compile(r"^\s*([A-Za-z0-9_.-]+)\s*==\s*([0-9][0-9A-Za-z._-]*)")
 _GO_MOD_RE = re.compile(r"^\s*(?:require\s+)?([A-Za-z0-9._/-]+\.[A-Za-z0-9._/-]+)\s+(v\d+\.\d+\.\d+[^\s]*)")
 _POM_DEP_RE = re.compile(r"<dependency>\s*<groupId>([^<]+)</groupId>\s*<artifactId>([^<]+)</artifactId>\s*<version>([^<$]+)</version>", re.DOTALL)
@@ -71,6 +71,8 @@ def extract_manifest_coords(root: Path, records: List[Dict[str, Any]]) -> List[D
         p = root / rel
         if not p.is_file():
             continue
+        if name_low == "package.json" and (p.parent / "package-lock.json").is_file():
+            continue  # the lockfile has the versions actually installed
         text = p.read_text(encoding="utf-8", errors="replace")
         found = _extract_npm_coords(rel, text) if name_low in {"package.json", "package-lock.json"} else _extract_text_coords(rel, text)
         for c in found:
@@ -95,7 +97,7 @@ def query_osv_batch(
     try:
         for i in range(0, len(queries), 500):
             payload = json.dumps({"queries": queries[i : i + 500]}).encode("utf-8")
-            req = urllib.request.Request(api_url, data=payload, headers={"Content-Type": "application/json", "User-Agent": "vuln-scout/4.4.0"}, method="POST")
+            req = urllib.request.Request(api_url, data=payload, headers={"Content-Type": "application/json", "User-Agent": "vuln-scout"}, method="POST")
             if opener is not None:
                 data = opener(req, timeout)
             else:
@@ -127,8 +129,9 @@ def run_osv_scan(
         if not vulns:
             continue
         ids = ", ".join(str(v.get("id", "")) for v in vulns[:5] if v.get("id"))
-        findings.append(make_finding("DEP-OSV-VULN", "CRITICAL", "SECURITY", (coord["file"], coord["line"]), {
-            "message": f"Vulnerable {coord['eco']} dependency '{coord['name']}@{coord['version']}' matched {len(vulns)} OSV advisory/advisories ({ids}).",
+        findings.append(make_finding("DEP-OSV-VULN", "MAJOR", "SECURITY", (coord["file"], coord["line"]), {
+            "message": f"Vulnerable {coord['eco']} dependency '{coord['name']}@{coord['version']}' matched {len(vulns)} OSV advisory/advisories ({ids}); check each advisory's severity and whether the vulnerable code path is used.",
+            "confidence": "Needs Verification",
             "remediation": f"Upgrade '{coord['name']}' to a patched release resolving {ids}.",
             "cwe": "CWE-1395", "owasp": "A06:2021-Vulnerable-Components",
         }))

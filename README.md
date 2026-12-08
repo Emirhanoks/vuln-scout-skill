@@ -15,7 +15,7 @@ No server, no Docker, no `pip install`. Every finding is checked against a real 
 **English** · [Türkçe](README.tr.md) · [Product site](https://emirhanoks.github.io/vuln-scout-skill/) · [Changelog](CHANGELOG.md)
 
 [![QA & Self-Audit CI](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v4.4.0-2563eb?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v4.4.1-2563eb?style=flat-square)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-059669?style=flat-square)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B%20stdlib%20only-1e293b?style=flat-square)](#how-it-works)
 [![SARIF 2.1.0](https://img.shields.io/badge/output-SARIF%202.1.0-0284c7?style=flat-square)](#use-it-in-ci-github-action)
@@ -169,9 +169,9 @@ Findings appear in the repository's Security tab and as annotations on pull requ
 | `sarif-file` | `vuln-scout.sarif` | SARIF 2.1.0 output |
 | `dashboard-file` | | Also write the offline HTML dashboard |
 | `report-file` | | Also write a deterministic Markdown report matching the dashboard |
-| `osv-scan` | `false` | Query `api.osv.dev` for pinned dependency CVEs (`--osv`) |
-| `deep-ast` | `false` | Run optional Node/TypeScript AST taint pass (`--deep-ast`) |
-| `comment-pr` | `false` | Post or update a single summary comment on pull requests |
+| `osv-scan` | `false` | Send exact pinned dependency versions (lockfile first) to `api.osv.dev` and report known advisories (`--osv`). The only network call the scanner makes, and only when enabled |
+| `deep-ast` | `false` | Extra TypeScript AST taint pass (`--deep-ast`). Uses a global `typescript` install (`npm i -g typescript`) or `VULN_SCOUT_TYPESCRIPT`; never the scanned repo's `node_modules` |
+| `comment-pr` | `false` | Post or update one summary comment on the pull request. Needs `permissions: pull-requests: write` |
 | `github-token` | | Token used when `comment-pr` is `true` |
 
 Outputs: `quality-gate`, `total-findings`, `blocker`, `critical`, `sarif-file`.
@@ -215,15 +215,14 @@ Python 3.13, standard library only, deterministic stage only (before agent triag
 | [pallets/flask](https://github.com/pallets/flask) 3.0.3 | 223 | 25,051 | 0.6 s | Package import cycle and complexity hotspots; 21% fewer leads than v4.0.0 after library false-positive fixes |
 | [psf/requests](https://github.com/psf/requests) 2.32.3 | 84 | 10,843 | 0.3 s | 32% fewer leads than v4.0.0; test TLS fixtures no longer reported as critical |
 | [expressjs/express](https://github.com/expressjs/express) | 216 | 20,666 | 0.4 s | Quality gate passed |
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(deterministic)* | 1,201 | 194,526 | 4.4 s | **16 of 33 (48.5%)** marked vulnerabilities found deterministically; **45 of 48 (93.8%)** confirmed app findings actionable; 57 test-file entropy leads separated by default ([full write-up](docs/benchmarks/juice-shop.md)) |
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(full skill pipeline)* | 1,201 | 194,526 | — | **23.3 of 33 (70.7%, range 23–24)** across 3 independent blind agent runs (`--prepare-blind`); **98.5%** confirmed precision ([full write-up](docs/benchmarks/juice-shop.md)) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(scanner only)* | 1,201 | 194,526 | 4.4 s | **16 of 33** maintainer-marked vulnerabilities found; 45 of 48 high-confidence leads (46 of 57 of all leads) are real ([write-up](docs/benchmarks/juice-shop.md)) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(full skill, 3 agent runs)* | 1,201 | 194,526 | — | 23 to 24 of 33 found. An upper bound: Juice Shop is well known to models and the agent checklist was tuned on it ([limits](docs/benchmarks/juice-shop.md#limits-of-the-agent-run-numbers)) |
 
-### Multi-Language Recall Benchmark
+### Other languages
 
-Verified across six deliberately vulnerable repositories in [`docs/benchmarks/multilang.md`](docs/benchmarks/multilang.md) and gated weekly via [`.github/workflows/benchmark-regression.yml`](.github/workflows/benchmark-regression.yml):
+The rules for JavaScript, Python, Java, PHP and Go fire on hand-picked vulnerable lines in NodeGoat (5 of 5), PyGoat (7 of 8), WebGoat (10 of 10), DVWA (7 of 7) and GoVWA (6 of 6), checked weekly by [a regression workflow](.github/workflows/benchmark-regression.yml). Those samples were picked while writing the rules, so they show the rules work, not how much they cover. An unselected check across all 19 DVWA modules finds the intended vulnerability in 5 and raises some lead in 11 ([details](docs/benchmarks/multilang.md)).
 
-| Language | Benchmark Project | Found | Total | Recall |
-| :--- | :--- | ---: | ---: | ---: |
+--- | :--- | ---: | ---: | ---: |
 | TypeScript | [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(deterministic / full skill)* | 16 / 23.3 | 33 | 48.5% / 70.7% |
 | JavaScript | [OWASP NodeGoat](https://github.com/OWASP/NodeGoat) | 5 | 5 | 100.0% |
 | Python | [PyGoat](https://github.com/adeyosemanputra/pygoat) | 7 | 8 | 87.5% |
@@ -259,7 +258,7 @@ For teams that want SonarQube-style ratings, quality gates and dead-code detecti
 <details>
 <summary><strong>Does it send my code anywhere?</strong></summary>
 
-No. The scripts make no network calls and collect no telemetry. Your agent sees the code as it normally would; the scanner itself is fully offline. See [SECURITY.md](SECURITY.md).
+No telemetry, and by default no network calls: the scanner runs fully offline. Two opt-in features talk to the network: `--osv` sends package names and versions (never code) to api.osv.dev, and the Action's `comment-pr` posts a summary to your own pull request. Your agent sees the code as it normally would. See [SECURITY.md](SECURITY.md).
 </details>
 
 <details>
@@ -293,7 +292,7 @@ vuln-scout-skill/
 │   ├── SKILL.md               Six-stage audit runbook the agent follows
 │   ├── references/            Rule matrix, AI/LLM checks, dead-code rules, roadmap template
 │   └── scripts/               Scanner, cross-file/TS-AST/polyglot/OSV modules, SARIF exporter, report & dashboard generators
-├── tests/run_qa_suite.py      20-scenario QA suite, including a self-audit that must stay at zero findings
+├── tests/run_qa_suite.py      21-scenario QA suite, including a self-audit that must stay at zero findings
 └── tools/build_dist.py        Reproducible build for dist/vuln-scout.zip
 ```
 

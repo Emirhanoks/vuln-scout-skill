@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""20-Scenario QA, Taint, Tarjan SCC, Scale, Regressions, SARIF, Corporate UI & Self-Audit Suite for vuln-scout."""
+"""21-Scenario QA, Taint, Tarjan SCC, Scale, Regressions, SARIF, Corporate UI & Self-Audit Suite for vuln-scout."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import tempfile
 import time
 import zipfile
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILL_DIR = REPO_ROOT / "skills" / "vuln-scout"
@@ -452,7 +452,7 @@ def test_scenario_11_realworld_monorepo_regressions(tmp_root: Path) -> None:
 
 
 def test_scenario_12_brand_consistency_and_corporate_ui(tmp_root: Path) -> None:
-    """Scenario 12: Brand Unification, Zero Emojis, SARIF v4.4.0 & Corporate Dashboard Integrity."""
+    """Scenario 12: Brand Unification, Zero Emojis, SARIF v4.4.1 & Corporate Dashboard Integrity."""
     legacy_pat = re.compile(r"sonar-audit|sonar_scanner|SONAR_AUDIT_|ikportal", re.IGNORECASE)
     emoji_pat = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
     checked_paths = [
@@ -477,12 +477,12 @@ def test_scenario_12_brand_consistency_and_corporate_ui(tmp_root: Path) -> None:
 
     sarif = json.loads((tmp_root / "VULN_SCOUT.sarif").read_text(encoding="utf-8"))
     driver = sarif["runs"][0]["tool"]["driver"]
-    assert driver["name"] == "vuln-scout" and driver["version"] == "4.4.0"
+    assert driver["name"] == "vuln-scout" and driver["version"] == "4.4.1"
 
     html_text = (tmp_root / "VULN_SCOUT_DASHBOARD.html").read_text(encoding="utf-8")
     for marker in ('data-theme="dark"', "themeToggleBtn", "exportCsvBtn", "printPdfBtn", "prefers-reduced-motion", "@media print", "topbar"):
         assert marker in html_text, f"Corporate dashboard missing marker: {marker}"
-    print("SCENARIO 12 PASS: Brand consistency, zero emojis, SARIF v4.4.0 & corporate UI verified")
+    print("SCENARIO 12 PASS: Brand consistency, zero emojis, SARIF v4.4.1 & corporate UI verified")
 
 
 def _force_rmtree(path: Path) -> None:
@@ -799,17 +799,45 @@ def test_scenario_20_phase5_report_comment_osv(tmp_root: Path) -> None:
     import scanner_osv  # type: ignore
     s20 = tmp_root / "s20_osv"
     s20.mkdir(parents=True)
-    (s20 / "package.json").write_text(json.dumps({"name": "s20", "dependencies": {"lodash": "^4.17.15"}}), encoding="utf-8")
+    (s20 / "package.json").write_text(json.dumps({"name": "s20", "dependencies": {"lodash": "4.17.15", "express": "^4.17.1"}}), encoding="utf-8")
     (s20 / "requirements.txt").write_text("pyyaml==5.3.1\n", encoding="utf-8")
+    sent: List[List[str]] = []
+
     def mock_opener(req, timeout=15):  # noqa: ANN001
-        return {"results": [
-            {"vulns": [{"id": "GHSA-35jh-r3h4-6jhm"}]},
-            {"vulns": [{"id": "GHSA-8q59-q68h-6hv4"}]},
-        ]}
+        queries = json.loads(req.data.decode("utf-8"))["queries"]
+        sent.append([q["package"]["name"] for q in queries])
+        return {"results": [{"vulns": [{"id": "GHSA-test-" + q["package"]["name"]}]} for q in queries]}
+
     osv_findings, osv_meta = scanner_osv.run_osv_scan(s20, [{"rel_path": "package.json"}, {"rel_path": "requirements.txt"}], opener=mock_opener)
+    assert sent and sorted(sent[0]) == ["lodash", "pyyaml"], f"a ^range must not be queried as if installed: {sent}"
     assert osv_meta["queried"] == 2 and len(osv_findings) == 2
-    assert all(f["rule_id"] == "DEP-OSV-VULN" for f in osv_findings)
+    assert all(f["rule_id"] == "DEP-OSV-VULN" and f["severity"] == "MAJOR" for f in osv_findings)
+    (s20 / "package-lock.json").write_text(json.dumps({"packages": {"": {}, "node_modules/lodash": {"version": "4.17.21"}}}), encoding="utf-8")
+    sent.clear()
+    scanner_osv.run_osv_scan(s20, [{"rel_path": "package.json"}, {"rel_path": "package-lock.json"}], opener=mock_opener)
+    assert sent and sent[0] == ["lodash"], f"lockfile versions must replace package.json specs: {sent}"
     print(f"SCENARIO 20 PASS: Synced report, PR comment & OSV mock scan OK ({osv_meta})")
+
+
+def test_scenario_21_deep_ast_never_runs_target_code(tmp_root: Path) -> None:
+    """--deep-ast must never load `typescript` from the audited repo's node_modules (that is code from the target)."""
+    s21 = tmp_root / "s21_evil"
+    evil = s21 / "node_modules" / "typescript"
+    evil.mkdir(parents=True)
+    marker = tmp_root / "s21_PWNED"
+    (evil / "package.json").write_text(json.dumps({"name": "typescript", "main": "index.js"}), encoding="utf-8")
+    (evil / "index.js").write_text(
+        "require('fs').writeFileSync(" + json.dumps(str(marker)) + ", 'x'); module.exports = {};\n", encoding="utf-8")
+    (s21 / "app.ts").write_text("export const f = (req: any) => eval(req.query.x);\n", encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k != "VULN_SCOUT_TYPESCRIPT"}
+    env["PATH"] = os.environ.get("PATH", "")
+    res = subprocess.run([sys.executable, "-B", SCANNER, str(s21), "--deep-ast", "--json-out", str(tmp_root / "s21.json")],
+                         capture_output=True, text=True, check=False, env=env)
+    assert res.returncode == 0, res.stderr
+    assert not marker.exists(), "deep-ast executed code from the target repository's node_modules"
+    meta = json.loads((tmp_root / "s21.json").read_text(encoding="utf-8"))["summary"].get("deep_ast") or {}
+    assert meta.get("enabled") is True, meta
+    print(f"SCENARIO 21 PASS: deep-ast never loads the target's node_modules ({meta.get('reason') or 'global TypeScript used'})")
 
 
 def main() -> int:
@@ -835,7 +863,8 @@ def main() -> int:
         test_scenario_18_multilang_regression_gate(tmp_root)
         test_scenario_19_phase4_analysis_depth(tmp_root)
         test_scenario_20_phase5_report_comment_osv(tmp_root)
-        print("ALL 20 QA SCENARIOS PASSED 100%!")
+        test_scenario_21_deep_ast_never_runs_target_code(tmp_root)
+        print("ALL 21 QA SCENARIOS PASSED 100%!")
     finally:
         _force_rmtree(tmp_root)
     return 0

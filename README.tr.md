@@ -15,7 +15,7 @@ Sunucu yok, Docker yok, `pip install` yok. Her bulgu size gösterilmeden önce g
 [English](README.md) · **Türkçe** · [Ürün sitesi](https://emirhanoks.github.io/vuln-scout-skill/) · [Sürüm notları](CHANGELOG.md)
 
 [![QA & Self-Audit CI](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml)
-[![Sürüm](https://img.shields.io/badge/sürüm-v4.4.0-2563eb?style=flat-square)](CHANGELOG.md)
+[![Sürüm](https://img.shields.io/badge/sürüm-v4.4.1-2563eb?style=flat-square)](CHANGELOG.md)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-059669?style=flat-square)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B%20yalnızca%20stdlib-1e293b?style=flat-square)](#nasıl-çalışır)
 [![SARIF 2.1.0](https://img.shields.io/badge/çıktı-SARIF%202.1.0-0284c7?style=flat-square)](#cida-kullanım-github-action)
@@ -169,9 +169,9 @@ Bulgular reponun Security sekmesinde ve pull request'lerde satır notu olarak g�
 | `sarif-file` | `vuln-scout.sarif` | SARIF 2.1.0 çıktısı |
 | `dashboard-file` | | Çevrimdışı HTML panoyu da yaz |
 | `report-file` | | Panoyla birebir uyumlu deterministik Markdown raporu da yaz |
-| `osv-scan` | `false` | Sabitlenmiş bağımlılık sürümlerini `api.osv.dev` üzerinden sorgula (`--osv`) |
-| `deep-ast` | `false` | Node ve TypeScript varsa isteğe bağlı TS AST taint geçişini çalıştır (`--deep-ast`) |
-| `comment-pr` | `false` | Pull request üzerine özet yorumu ekle veya güncelle |
+| `osv-scan` | `false` | Tam sabitlenmiş bağımlılık sürümlerini (önce kilit dosyası) `api.osv.dev`'e gönderip bilinen açıkları raporla (`--osv`). Tarayıcının yaptığı tek ağ çağrısı; yalnızca açıkken |
+| `deep-ast` | `false` | Ek TypeScript AST taint geçişi (`--deep-ast`). Global `typescript` kurulumunu (`npm i -g typescript`) ya da `VULN_SCOUT_TYPESCRIPT` yolunu kullanır; taranan reponun `node_modules` klasörünü asla kullanmaz |
+| `comment-pr` | `false` | Pull request'e tek bir özet yorum ekle veya güncelle. `permissions: pull-requests: write` gerektirir |
 | `github-token` | | `comment-pr: true` iken yorum göndermek için kullanılan token |
 
 Çıktılar: `quality-gate`, `total-findings`, `blocker`, `critical`, `sarif-file`.
@@ -215,15 +215,14 @@ Python 3.13, yalnızca standart kütüphane, yalnızca deterministik aşama (aja
 | [pallets/flask](https://github.com/pallets/flask) 3.0.3 | 223 | 25.051 | 0,6 sn | v4.0.0'a göre %21 daha az aday (kütüphane yanlış pozitif düzeltmeleri) |
 | [psf/requests](https://github.com/psf/requests) 2.32.3 | 84 | 10.843 | 0,3 sn | v4.0.0'a göre %32 daha az aday; test TLS sertifikaları artık kritik sayılmıyor |
 | [expressjs/express](https://github.com/expressjs/express) | 216 | 20.666 | 0,4 sn | Kalite kapısı geçti |
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(deterministik)* | 1.201 | 194.526 | 4,4 sn | İşaretli 33 açıktan **16'sı (%48,5)** deterministik aşamada bulundu; onaylı uygulama bulgularının **45/48'i (%93,8)** gerçek; test entropisi varsayılan olarak ayrıştırıldı ([ayrıntılar](docs/benchmarks/juice-shop.md)) |
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(tam 6 aşamalı skill)* | 1.201 | 194.526 | — | 3 bağımsız kör ajan koşusunda ortalama **23,3/33 (%70,7, aralık 23–24)** bulma oranı ve **%98,5** onaylı isabet ([ayrıntılar](docs/benchmarks/juice-shop.md)) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(yalnızca tarayıcı)* | 1.201 | 194.526 | 4,4 sn | Bakımcıların işaretlediği 33 açığın **16'sı** bulundu; yüksek güvenli 48 adayın 45'i (tüm 57 adayın 46'sı) gerçek ([yazı](docs/benchmarks/juice-shop.md)) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(tam skill, 3 ajan koşusu)* | 1.201 | 194.526 | — | 33 açığın 23–24'ü bulundu. Bu bir üst sınır: Juice Shop modellerin iyi tanıdığı bir proje ve ajan kontrol listesi bu proje üzerinde ayarlandı ([sınırlar, İngilizce](docs/benchmarks/juice-shop.md#limits-of-the-agent-run-numbers)) |
 
-### Dil Bazlı Çoklu Kıyaslama (Multi-Language Benchmark)
+### Diğer diller
 
-6 kasıtlı açıklı proje üzerinde doğrulandı ([`docs/benchmarks/multilang.md`](docs/benchmarks/multilang.md)) ve her hafta [`.github/workflows/benchmark-regression.yml`](.github/workflows/benchmark-regression.yml) ile regresyon kontrolü yapılır:
+JavaScript, Python, Java, PHP ve Go kuralları; NodeGoat (5/5), PyGoat (7/8), WebGoat (10/10), DVWA (7/7) ve GoVWA (6/6) içinden elle seçilmiş açıklı satırlarda tetikleniyor ve bu, [haftalık bir iş akışıyla](.github/workflows/benchmark-regression.yml) kontrol ediliyor. Bu örnekler kurallar yazılırken seçildi; kuralların çalıştığını gösterir, ne kadarını kapsadığını değil. DVWA'nın 19 modülünün tamamına seçim yapılmadan bakıldığında, tarayıcı 5 modülde asıl açığı buluyor, 11 modülde ise en az bir aday üretiyor ([ayrıntılar, İngilizce](docs/benchmarks/multilang.md)).
 
-| Dil | Kıyaslama Projesi | Bulunan | Toplam | Bulma Oranı |
-| :--- | :--- | ---: | ---: | ---: |
+--- | :--- | ---: | ---: | ---: |
 | TypeScript | [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(deterministik / tam skill)* | 16 / 23,3 | 33 | %48,5 / %70,7 |
 | JavaScript | [OWASP NodeGoat](https://github.com/OWASP/NodeGoat) | 5 | 5 | %100,0 |
 | Python | [PyGoat](https://github.com/adeyosemanputra/pygoat) | 7 | 8 | %87,5 |
@@ -259,7 +258,7 @@ Sunucu çalıştırmadan SonarQube tarzı notlar, kalite kapısı ve ölü kod t
 <details>
 <summary><strong>Kodum bir yere gönderiliyor mu?</strong></summary>
 
-Hayır. Betikler ağ çağrısı yapmaz, telemetri toplamaz. Ajanınız kodu zaten normalde gördüğü kadar görür; tarayıcının kendisi tamamen çevrimdışıdır. Ayrıntılar: [SECURITY.md](SECURITY.md).
+Telemetri yok; varsayılan olarak ağ çağrısı da yok, tarayıcı tamamen çevrimdışı çalışır. İsteğe bağlı iki özellik ağa çıkar: `--osv` paket adlarını ve sürümlerini (asla kodu) api.osv.dev'e gönderir, Action'daki `comment-pr` ise kendi pull request'inize bir özet yazar. Ajanınız kodu zaten normalde gördüğü kadar görür. Ayrıntılar: [SECURITY.md](SECURITY.md).
 </details>
 
 <details>

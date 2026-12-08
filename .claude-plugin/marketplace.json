@@ -4,13 +4,13 @@
     "name": "Emirhanoks"
   },
   "metadata": {
-    "version": "4.4.0",
+    "version": "4.4.1",
     "description": "Enterprise-grade O(N) deterministic + agentic security, dead-code, circular dependency, quality gate, OASIS SARIF 2.1.0 & executive HTML dashboard skill for Claude Code, Codex, Cursor, Gemini CLI, and Claude.ai"
   },
   "plugins": [
     {
       "name": "vuln-scout",
-      "version": "4.4.0",
+      "version": "4.4.1",
       "description": "Large-scale O(N) deterministic + semantic code security & quality audit, intra-procedural taint & sanitizer clearing, Tarjan circular dependency & dead-code graph, OASIS SARIF 2.1.0 export, and air-gapped corporate HTML executive dashboard.",
       "author": {
         "name": "Emirhanoks"

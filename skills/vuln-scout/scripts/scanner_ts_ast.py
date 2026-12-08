@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -68,17 +69,24 @@ process.stdout.write(JSON.stringify(findings));
 """
 
 
-def _find_typescript_module(target: Path) -> str:
-    local_ts = target / "node_modules" / "typescript"
-    if local_ts.is_dir():
-        return str(local_ts)
+def _find_typescript_module() -> str:
+    """Locate a TypeScript install OUTSIDE the audited repo.
+
+    Loading `typescript` from the target's node_modules would execute code from the repository under audit,
+    so only an explicit VULN_SCOUT_TYPESCRIPT path or the global npm install is accepted.
+    """
+    explicit = os.environ.get("VULN_SCOUT_TYPESCRIPT", "").strip()
+    if explicit and (Path(explicit) / "package.json").is_file():
+        return str(Path(explicit).resolve())
+    npm = shutil.which("npm")
+    if not npm:
+        return ""
     try:
-        res = subprocess.run(["node", "-e", "console.log(require.resolve('typescript'))"], cwd=str(target), capture_output=True, text=True, timeout=5, check=False)
-        if res.returncode == 0 and res.stdout.strip():
-            return res.stdout.strip()
+        res = subprocess.run([npm, "root", "-g"], capture_output=True, text=True, timeout=10, check=False)
     except (OSError, subprocess.SubprocessError):
         return ""
-    return ""
+    candidate = Path(res.stdout.strip()) / "typescript"
+    return str(candidate) if res.returncode == 0 and (candidate / "package.json").is_file() else ""
 
 
 def run_ts_deep_ast(
@@ -87,9 +95,10 @@ def run_ts_deep_ast(
     """Run optional TypeScript AST multi-step taint pass; never fails if Node or TypeScript is absent."""
     if not shutil.which("node"):
         return [], {"enabled": True, "available": False, "reason": "node binary not found"}
-    ts_mod = _find_typescript_module(target)
+    ts_mod = _find_typescript_module()
     if not ts_mod:
-        return [], {"enabled": True, "available": False, "reason": "typescript package not installed"}
+        return [], {"enabled": True, "available": False,
+                    "reason": "no global TypeScript (npm install -g typescript) or VULN_SCOUT_TYPESCRIPT path; the target's own node_modules is never loaded"}
 
     js_files = [
         r["rel_path"] for r in records
@@ -103,10 +112,13 @@ def run_ts_deep_ast(
         flist = Path(tmp) / "files.json"
         driver.write_text(_TS_AST_DRIVER, encoding="utf-8")
         flist.write_text(json.dumps(js_files), encoding="utf-8")
-        res = subprocess.run(
-            ["node", str(driver), ts_mod, str(target), str(flist)],
-            capture_output=True, text=True, timeout=30, check=False,
-        )
+        try:
+            res = subprocess.run(
+                ["node", str(driver), ts_mod, str(target), str(flist)],
+                capture_output=True, text=True, timeout=120, check=False, cwd=tmp,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            return [], {"enabled": True, "available": False, "reason": f"ts AST run failed: {exc}"[:160]}
     if res.returncode != 0 or not res.stdout.strip():
         return [], {"enabled": True, "available": False, "reason": res.stderr[:120] or "ts AST error"}
 
