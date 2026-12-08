@@ -31,6 +31,9 @@ IGNORE_DIRS = {
     ".ruff_cache",
 }
 
+SECRET_HOLDING_DIRS = {"_gizli", "secrets", ".secrets", "keys", "certs", "private"}
+CLUTTER_DIR_NAMES = {"_to_delete", "_sync", "_build", "_backup", "_old", "_trash", "graphify-out"}
+
 LOCKFILES = {
     "package-lock.json",
     "yarn.lock",
@@ -75,6 +78,7 @@ EXT_TO_LANG = {
     ".ps1": "PowerShell",
     ".json": "JSON",
     ".toml": "TOML",
+    ".xml": "XML",
 }
 
 CODE_LANGS = {

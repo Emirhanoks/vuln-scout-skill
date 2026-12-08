@@ -26,17 +26,23 @@ KNOWN_SECRET_PATTERNS: List[Tuple[str, re.Pattern[str], str, str]] = [
     ("SEC-DB-URI", re.compile(r"\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp)://[^/\s:@]+:[^/\s@]{4,}@[^/\s]+"), "BLOCKER", "Database URI with embedded credentials"),
 ]
 
-SQL_INTERP_RE = re.compile(
-    r"""(?i)(?:\b(?:select\b[^;\n]{0,80}\bfrom|insert\s+into|update\b[^;\n]{0,60}\bset|delete\s+from|(?:drop|alter|create)\s+table)\b[^;\n]{0,120}(?:\$\{[^}]+\}|\+\s*[a-zA-Z_][a-zA-Z0-9_.]*|%\s*\(?[a-zA-Z_]))|(?:(?:query|execute|raw|\$queryRawUnsafe)\s*\(\s*(?:`[^`]*\$\{[^}]+\}[^`]*`|f["'][^"']*\{[^}]+\}[^"']*["']))"""
-)
+SQL_INTERP_RE = re.compile(r"""(?i)(?:\b(?:select\b[^;\n]{0,80}\bfrom|insert\s+into|update\b[^;\n]{0,60}\bset|delete\s+from|(?:drop|alter|create)\s+(?:table|database|schema|index|role|user))\b[^;\n]{0,120}(?:\$\{[^}]+\}|\+\s*[a-zA-Z_][a-zA-Z0-9_.]*|%\s*\(?[a-zA-Z_]))|(?:(?:query|execute|raw|\$(?:query|execute)RawUnsafe)\s*\(\s*(?:`[^`]*\$\{[^}]+\}[^`]*`|f["'][^"']*\{[^}]+\}[^"']*["']))""")
+SAFE_TAGGED_SQL_RE = re.compile(r"""(?:\$(?:query|execute)Raw|\b(?:Prisma|db|tx)\.sql|\bsql)\s*`""")
 SAFE_TEMPLATE_INT_RE = re.compile(r"""\$\{\s*(?:Number|parseInt)\s*\([^}]+\)\s*\}""")
 NOSQL_WHERE_RE = re.compile(r"""\$where\s*:""")
-CMD_EXEC_RE = re.compile(r"""(?:\b(?:exec|execSync|shell_exec|system|passthru|proc_open)\s*\(|Runtime\.getRuntime\(\)\.exec\s*\(|child_process\.(?:exec|execSync)\s*\()""")
+CMD_EXEC_RE = re.compile(r"""(?:(?<!\.)\b(?:exec|execSync|shell_exec|system|passthru|proc_open|popen)\s*\(|(?:\b(?:child_process|cp|proc|os)|Runtime\.getRuntime\(\))\.(?:exec|execSync|system|popen)\s*\()""")
 XSS_SINK_RE = re.compile(r"""(?:dangerouslySetInnerHTML\s*=\s*\{\{|\bv-html\s*=|\.innerHTML\s*=|\.outerHTML\s*=|document\.write\s*\()""")
 XSS_SANITIZER_RE = re.compile(r"""\b(?:DOMPurify\.sanitize|sanitizeHtml|xss|escapeHtml)\s*\(""")
 EVAL_SINK_RE = re.compile(r"""(?:\beval\s*\(|\bnew\s+Function\s*\(|\bunserialize\s*\(|\bBinaryFormatter\b|\byaml\.load\s*\()""")
 WEAK_HASH_RE = re.compile(r"""(?:\bcreateHash\s*\(\s*['"](?:md5|sha1)['"]|\bhash\s*\(\s*['"](?:md5|sha1)['"]|\bMessageDigest\.getInstance\s*\(\s*['"](?:MD5|SHA-1)['"])""")
 SSRF_SINK_RE = re.compile(r"""\b(?:fetch|axios\.(?:get|post|put|delete|request)|http\.Get)\s*\([^)]*\breq\.(?:query|body|params)\b""")
+URL_PREFIX_BYPASS_RE = re.compile(r"""\b(?:url\.href|targetUrl|redirectUrl|nextUrl)\s*\.startsWith\s*\(\s*(?!['"]/(?!/)['"]|['"]https?://[^'"]+/\s*['"])""")
+FORWARDED_HOST_RE = re.compile(r"""(?i)(?:headers\.get\s*\(\s*['"]x-forwarded-host['"]\)|headers\[\s*['"]x-forwarded-host['"]\s*\]|\.header\s*\(\s*['"]x-forwarded-host['"]\))""")
+NODE_URL_PATHNAME_RE = re.compile(r"""\bnew\s+URL\s*\([^)]*import\.meta\.url[^)]*\)\.pathname\b""")
+ANDROID_CLEARTEXT_RE = re.compile(r"""(?:\bcleartextTrafficPermitted\s*=\s*["']true["']|\bandroid:usesCleartextTraffic\s*=\s*["']true["'])""")
+ANDROID_DEBUGGABLE_RE = re.compile(r"""\bandroid:debuggable\s*=\s*["']true["']""")
+DB_URI_CRED_RE = re.compile(r"\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp)://([^/\s:@]+):([^/\s@]{4,})@[^/\s]+")
+ENV_PLACEHOLDER_RE = re.compile(r"(?:\$\{[^}]+\}|\{\{[^}]+\}\}|%[A-Za-z0-9_]+%|\$[A-Z_][A-Z0-9_]{2,}|<[A-Za-z0-9_-]+>)")
 PATH_TRAV_RE = re.compile(r"""\b(?:readFile|readFileSync|createReadStream|sendFile|unlinkSync)\s*\([^)]*\breq\.(?:query|params|body)\b""")
 TLS_DISABLE_RE = re.compile(r"""(?:rejectUnauthorized\s*:\s*false|InsecureSkipVerify\s*:\s*true|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['"]0['"])""")
 CORS_WILDCARD_RE = re.compile(r"""(?i)(?:origin\s*:\s*['"]\*['"].*credentials\s*:\s*true|credentials\s*:\s*true.*origin\s*:\s*['"]\*['"]|Access-Control-Allow-Origin['"]?\s*[,:=]\s*['"]\*)""")
@@ -71,6 +77,7 @@ SAST_CHECKS: List[Tuple[str, re.Pattern[str], str, str, str, str, str]] = [
     ("SEC-CODE-EXEC", EVAL_SINK_RE, "CRITICAL", "Dynamic code execution or unsafe deserialization sink detected.", "Remove eval/new Function/unsafe deserializers.", "CWE-94", "A03:2021-Injection"),
     ("SEC-WEAK-HASH", WEAK_HASH_RE, "MAJOR", "Weak cryptographic hash algorithm (MD5/SHA-1) detected.", "Use SHA-256/SHA-3 or argon2/bcrypt.", "CWE-328", "A02:2021-Cryptographic-Failures"),
     ("SEC-SSRF", SSRF_SINK_RE, "CRITICAL", "Outbound HTTP request uses unvalidated request input (SSRF risk).", "Validate target against host/scheme allowlist.", "CWE-918", "A10:2021-SSRF"),
+    ("SEC-URL-PREFIX-BYPASS", URL_PREFIX_BYPASS_RE, "MAJOR", "URL string prefix check (.startsWith) can be bypassed via sibling domains (e.g. base.evil.com).", "Parse with new URL() and compare exact .origin (and pathname prefix with trailing slash).", "CWE-918", "A10:2021-SSRF"),
     ("SEC-PATH-TRAVERSAL", PATH_TRAV_RE, "CRITICAL", "Filesystem access uses unvalidated request input (Path Traversal).", "Canonicalize path and verify base prefix.", "CWE-22", "A01:2021-Broken-Access-Control"),
     ("SEC-TLS-DISABLED", TLS_DISABLE_RE, "CRITICAL", "TLS certificate verification disabled.", "Remove TLS bypass and configure trusted certificates.", "CWE-295", "A02:2021-Cryptographic-Failures"),
     ("SEC-CORS-WILDCARD", CORS_WILDCARD_RE, "MAJOR", "Overly permissive CORS wildcard configuration detected.", "Restrict origin to an explicit allowlist.", "CWE-942", "A05:2021-Security-Misconfiguration"),
@@ -142,12 +149,18 @@ def analyze_brace_functions(rel_path: str, lines: List[str], is_test: bool) -> T
     return findings, metrics
 
 
+def _is_env_or_mock_db_uri(raw: str) -> bool:
+    dm = DB_URI_CRED_RE.search(raw)
+    return bool(dm and (ENV_PLACEHOLDER_RE.search(dm.group(2)) or is_mock_value(dm.group(2))))
+
+
 def _check_secrets_on_line(rel_path: str, idx: int, raw: str, is_test: bool) -> List[Dict[str, Any]]:
     findings: List[Dict[str, Any]] = []
     if "re.compile(" in raw or "new RegExp(" in raw:
         return findings
     for rule_id, pat, sev, msg in KNOWN_SECRET_PATTERNS:
-        if pat.search(raw) and not is_mock_value(raw):
+        m = pat.search(raw)
+        if m and not (is_mock_value(raw) or is_mock_value(m.group(0)) or (rule_id == "SEC-DB-URI" and _is_env_or_mock_db_uri(raw))):
             findings.append(make_finding(rule_id, "MAJOR" if is_test else sev, "SECURITY", (rel_path, idx), {
                 "message": msg, "remediation": "Revoke credential immediately and move to secret manager.",
                 "cwe": "CWE-798", "owasp": "A07:2021-Auth-Failures", "evidence": raw,
@@ -187,6 +200,29 @@ def _check_gha_line(rel_path: str, idx: int, raw: str, state: Dict[str, Any]) ->
     return findings
 
 
+def _check_xml_line(rel_path: str, idx: int, raw: str, state: Dict[str, Any]) -> List[Dict[str, Any]]:
+    findings: List[Dict[str, Any]] = []
+    if "re.compile(" in raw or state.get("is_test"):
+        return findings
+    if "<domain-config" in raw:
+        state["xml_domain_cfg"] = True
+    elif "</domain-config>" in raw:
+        state["xml_domain_cfg"] = False
+    if ANDROID_CLEARTEXT_RE.search(raw) and not state.get("xml_domain_cfg", False):
+        findings.append(make_finding("SEC-ANDROID-CLEARTEXT", "MAJOR", "SECURITY", (rel_path, idx), {
+            "message": "Global Android cleartext HTTP traffic permitted in XML configuration.",
+            "remediation": "Set cleartextTrafficPermitted=\"false\" on <base-config> for release builds.",
+            "cwe": "CWE-319", "owasp": "A02:2021-Cryptographic-Failures", "evidence": raw,
+        }))
+    if ANDROID_DEBUGGABLE_RE.search(raw):
+        findings.append(make_finding("SEC-ANDROID-DEBUGGABLE", "CRITICAL", "SECURITY", (rel_path, idx), {
+            "message": "Android manifest enables android:debuggable=\"true\".",
+            "remediation": "Remove android:debuggable=\"true\" from production manifest.",
+            "cwe": "CWE-489", "owasp": "A05:2021-Security-Misconfiguration", "evidence": raw,
+        }))
+    return findings
+
+
 def _check_infra_line(rel_path: str, lang: str, idx: int, raw: str, state: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], bool]:
     findings: List[Dict[str, Any]] = []
     stripped = raw.strip()
@@ -205,7 +241,9 @@ def _check_infra_line(rel_path: str, lang: str, idx: int, raw: str, state: Dict[
             findings.append(make_finding("INFRA-DOCKER-CHMOD777", "MAJOR", "SECURITY", (rel_path, idx), {
                 "message": "Overly permissive 'chmod 777' in Dockerfile.", "remediation": "Use least-privilege permissions.", "cwe": "CWE-732",
             }))
-    if rel_path.replace("\\", "/").startswith(".github/workflows/") and lang == "YAML":
+    elif lang == "XML":
+        findings.extend(_check_xml_line(rel_path, idx, raw, state))
+    elif rel_path.replace("\\", "/").startswith(".github/workflows/") and lang == "YAML":
         findings.extend(_check_gha_line(rel_path, idx, raw, state))
     return findings, non_root_found
 
@@ -224,7 +262,7 @@ def _track_js_taint(raw: str, req_tainted: Set[str], sql_tainted: Set[str]) -> N
     if am:
         req_tainted.add(am.group(1))
     sm = JS_SQL_VAR_RE.search(raw)
-    if sm and not SAFE_TEMPLATE_INT_RE.search(raw):
+    if sm and not SAFE_TEMPLATE_INT_RE.search(raw) and not SAFE_TAGGED_SQL_RE.search(raw):
         sql_tainted.add(sm.group(1))
 
 
@@ -255,11 +293,11 @@ def _check_tainted_js_calls(
     return findings
 
 
-def _check_code_line_sast(rel_path: str, idx: int, raw: str, in_loop: bool) -> List[Dict[str, Any]]:
+def _check_code_line_sast(rel_path: str, idx: int, raw: str, in_loop: bool, has_proxy_trust: bool = False) -> List[Dict[str, Any]]:
     findings: List[Dict[str, Any]] = []
     if "re.compile(" in raw or "new RegExp(" in raw:
         return findings
-    if SQL_INTERP_RE.search(raw) and not SAFE_TEMPLATE_INT_RE.search(raw):
+    if SQL_INTERP_RE.search(raw) and not SAFE_TEMPLATE_INT_RE.search(raw) and not SAFE_TAGGED_SQL_RE.search(raw):
         findings.append(make_finding("SEC-SQLI-INTERP", "BLOCKER", "SECURITY", (rel_path, idx), {
             "message": "SQL statement built via string interpolation/concatenation.",
             "remediation": "Use parameterized queries.", "cwe": "CWE-89", "owasp": "A03:2021-Injection", "evidence": raw,
@@ -288,6 +326,12 @@ def _check_code_line_sast(rel_path: str, idx: int, raw: str, in_loop: bool) -> L
         findings.append(make_finding("BUG-EMPTY-CATCH", "MAJOR", "BUG", (rel_path, idx), {
             "message": "Empty catch block silently swallows errors.", "remediation": "Log or handle failure explicitly.", "cwe": "CWE-391",
         }))
+    if not has_proxy_trust and FORWARDED_HOST_RE.search(raw):
+        findings.append(make_finding("SEC-FORWARDED-HOST-TRUST", "MAJOR", "SECURITY", (rel_path, idx), {
+            "message": "Untrusted x-forwarded-host header read without explicit proxy-trust validation.",
+            "remediation": "Enforce a configured TRUST_PROXY allowlist or fixed public base URL.",
+            "cwe": "CWE-346", "owasp": "A01:2021-Broken-Access-Control", "confidence": "Needs Verification", "evidence": raw,
+        }))
     if in_loop and AWAIT_DB_RE.search(raw):
         findings.append(make_finding("PERF-LOOP-AWAIT-DB", "MAJOR", "CODE_SMELL", (rel_path, idx), {
             "message": "Awaited DB query inside loop risks N+1 latency.",
@@ -314,6 +358,18 @@ def _scan_js_imports(lang: str, raw: str, imported_specs: List[str], reexported_
         reexported_specs.extend(JS_REEXPORT_SPEC_RE.findall(raw))
 
 
+def _check_js_cross_platform_bugs(rel_path: str, lang: str, idx: int, raw: str) -> List[Dict[str, Any]]:
+    if "re.compile(" in raw or lang not in {"JavaScript", "JavaScript (JSX)", "TypeScript", "TypeScript (TSX)"}:
+        return []
+    if NODE_URL_PATHNAME_RE.search(raw):
+        return [make_finding("BUG-NODE-URL-PATHNAME", "MAJOR", "BUG", (rel_path, idx), {
+            "message": "new URL(..., import.meta.url).pathname breaks on Windows (produces '/C:/...' leading slash).",
+            "remediation": "Use fileURLToPath(new URL(..., import.meta.url)) from 'node:url'.",
+            "cwe": "CWE-73", "evidence": raw,
+        })]
+    return []
+
+
 def _scan_active_line(
     meta: Tuple[str, str, int, bool, bool], raw: str, stripped: str, state: Dict[str, Any]
 ) -> Tuple[List[Dict[str, Any]], bool]:
@@ -324,10 +380,11 @@ def _scan_active_line(
         findings.extend(_check_secrets_on_line(rel_path, idx, raw, is_test))
     infra_hits, non_root = _check_infra_line(rel_path, lang, idx, raw, state)
     findings.extend(infra_hits)
+    findings.extend(_check_js_cross_platform_bugs(rel_path, lang, idx, raw))
     if state["run_code_sast"]:
         _track_js_taint(raw, state["req_tainted"], state["sql_tainted"])
         state["loop_depth"] = 12 if LOOP_HEADER_RE.match(raw) else max(0, state["loop_depth"] - 1)
-        findings.extend(_check_code_line_sast(rel_path, idx, raw, state["loop_depth"] > 0))
+        findings.extend(_check_code_line_sast(rel_path, idx, raw, state["loop_depth"] > 0, state["has_proxy_trust"]))
         findings.extend(_check_tainted_js_calls(rel_path, idx, raw, state["req_tainted"], state["sql_tainted"]))
     return findings, non_root
 
@@ -339,9 +396,12 @@ def scan_lines_sast_and_secrets(rel_path: str, lang: str, lines: List[str], is_t
     skip_secrets = file_name_low in ENV_EXAMPLE_FILES or file_name_low.endswith(".example")
     comment_streak = comment_start = 0
     has_non_root_user = False
+    joined_low = "\n".join(lines).lower()
     state: Dict[str, Any] = {
         "imported_specs": [], "reexported_specs": [], "req_tainted": set(),
         "sql_tainted": set(), "loop_depth": 0, "gha_run_indent": -1,
+        "xml_domain_cfg": False, "is_test": is_test,
+        "has_proxy_trust": any(k in joined_low for k in ("trustproxy", "trust_proxy", "trustedproxies")),
         "run_code_sast": lang in CODE_LANGS and not is_test and lang != "Python",
     }
 
@@ -351,7 +411,7 @@ def scan_lines_sast_and_secrets(rel_path: str, lang: str, lines: List[str], is_t
         stripped = raw.strip()
         comment_streak, comment_start, cmt_hits = _update_comment_streak(rel_path, idx, stripped, comment_streak, comment_start)
         findings.extend(cmt_hits)
-        if stripped and not stripped.startswith(("//", "/*", "*")):
+        if stripped and not stripped.startswith(("//", "/*", "*", "<!--")):
             line_hits, non_root = _scan_active_line((rel_path, lang, idx, is_test, skip_secrets), raw, stripped, state)
             findings.extend(line_hits)
             has_non_root_user = has_non_root_user or non_root

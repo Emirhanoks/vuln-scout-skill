@@ -18,9 +18,9 @@
 
 ## Why `sonar-audit`?
 
-Most AI code-review skills either rely on prompts alone (causing hallucinated line numbers and missed vulnerabilities) or focus solely on AppSec while ignoring dead code, copy-paste duplication, technical debt, and architectural improvements. **`sonar-audit` v2.0.0** unifies:
+Most AI code-review skills either rely on prompts alone (causing hallucinated line numbers and missed vulnerabilities) or focus solely on AppSec while ignoring dead code, copy-paste duplication, technical debt, and architectural improvements. **`sonar-audit` v3.1.0** unifies:
 
-1. **Linear-Time `O(N)` Streaming Static Analysis (`sonar_scanner.py`)**: Multi-threaded file scanning (~40,000 LOC/s) with streaming memory diet, Python AST cognitive complexity & intra-procedural taint + sanitizer clearing (`int()`, `shlex.quote()`, `DOMPurify.sanitize()`), multi-language SAST, Shannon-entropy secret scanning, barrel-aware dead-code graph, Tarjan SCC circular dependency detection (`ARCH-CIRCULAR-DEP`), 12-line CPD duplication, Git churn hotspots, and SQALE debt calculation.
+1. **Linear-Time `O(N)` Streaming Static Analysis (`sonar_scanner.py`)**: Multi-threaded file scanning (~40,000 LOC/s) with streaming memory diet, automatic workspace hygiene (`.gitignore` exclusion with non-git secret protection, nested duplicate repo & oversized archive detection), Python AST cognitive complexity & intra-procedural taint + sanitizer clearing (`int()`, `shlex.quote()`, `DOMPurify.sanitize()`), multi-language & Android XML SAST, Shannon-entropy secret scanning, barrel-aware dead-code graph, Tarjan SCC circular dependency detection (`ARCH-CIRCULAR-DEP`), 12-line CPD duplication, Git churn hotspots, and SQALE debt calculation.
 2. **Attack-Surface & Coverage Ledger (`scanner_surface.py`)**: Maps HTTP/API routes, auth/payments, AI/LLM endpoints, and Infra/CI into `HIGH`/`MEDIUM`/`LOW` units so semantic review tracks 100% coverage.
 3. **AI/LLM & Sharp-Edges Defense**: Catches OWASP LLM01/LLM05 flaws (system-prompt injection, unsafe LLM output execution) and fail-open defaults (`process.env.JWT_SECRET || "dev"`, `os.getenv("SECRET", "fallback")`, mass assignment, open redirect).
 4. **4-Gate Refuter Protocol (`fp-check`) & SARIF 2.1.0 Validator (`validate_and_export.py`)**: Disproves false positives (`confirmed` / `needs_verification` / `rejected_fp`), verifies every `file:line` claim against disk, and exports GitHub Code Scanning & SonarQube-compatible SARIF 2.1.0.
@@ -30,7 +30,7 @@ Most AI code-review skills either rely on prompts alone (causing hallucinated li
 
 ## Comparison Matrix
 
-| Capability | `sonar-audit` v3.0.0 | Security-Only Skills | External SonarQube Server |
+| Capability | `sonar-audit` v3.1.0 | Security-Only Skills | External SonarQube Server |
 | :--- | :---: | :---: | :---: |
 | Zero external server / Docker required | ✅ | ✅ | ❌ |
 | Linear-time `O(N)` streaming + Tarjan SCC cycles | ✅ | ❌ | ✅ |
@@ -163,13 +163,14 @@ vuln-scout-skill/
 │       ├── generate_dashboard.py # Air-gapped interactive HTML executive dashboard
 │       ├── scanner_config.py     # Shared constants, PyPI aliases & exemptions
 │       ├── scanner_graph_cpd.py  # Cross-repo dead code, CPD duplication & git churn
-│       ├── scanner_multilang.py  # Multi-lang SAST, secrets, sharp-edges & AI/LLM rules
+│       ├── scanner_hygiene.py    # .gitignore directory filtering, nested copies & archives
+│       ├── scanner_multilang.py  # Multi-lang & Android XML SAST, secrets, taint & sharp-edges
 │       ├── scanner_python_ast.py # Python AST cognitive complexity & sink analysis
 │       ├── scanner_surface.py    # Attack-surface mapper & coverage ledger
 │       ├── sonar_scanner.py      # Orchestrator CLI & SQALE Quality Gate engine
-│       └── validate_and_export.py# Schema/file:line validator & OASIS SARIF 2.1.0 exporter
+│       └── validate_and_export.py# Schema/file:line validator, --sync-summary & SARIF 2.1.0 exporter
 ├── tests/
-│   └── run_qa_suite.py           # 8-scenario automated QA & dogfooding verification suite
+│   └── run_qa_suite.py           # 11-scenario automated QA & dogfooding verification suite
 ├── LICENSE                       # MIT License
 ├── README.md                     # English documentation
 └── README.tr.md                  # Turkish documentation
@@ -177,7 +178,7 @@ vuln-scout-skill/
 
 ## Self-Verification
 
-Run the full 8-scenario QA suite (including polyglot repos, adversarial ReDoS/XSS safety, SARIF validation, and dogfooding self-audit):
+Run the full 11-scenario QA suite (including polyglot repos, real-world regressions, adversarial ReDoS/XSS safety, SARIF validation, and dogfooding self-audit):
 
 ```bash
 python -B tests/run_qa_suite.py

@@ -17,7 +17,7 @@ Perform an authoritative, SonarQube-grade engineering audit on any codebase — 
 
 ## Environment & Mode Adaptation
 
-- **Local Repository / Large Monorepo Mode (Claude Code / Desktop)**: Run `scripts/sonar_scanner.py` (uses streaming `O(N)` multi-threaded scanning; supports `--git-base <ref>`, `--baseline <prev.json>`, and `--exclude <globs>`), execute non-destructive tests/linters/CVE scanners, review `HIGH`-risk `coverage_ledger` units, validate findings, and generate requested artifacts.
+- **Local Repository / Large Monorepo Mode (Claude Code / Desktop)**: Run `scripts/sonar_scanner.py` (uses streaming `O(N)` multi-threaded scanning; auto-filters `.gitignore` and nested duplicate/clutter directories via `scripts/scanner_hygiene.py` while keeping secret-holding dirs in non-git folders visible; supports `--git-base <ref>`, `--baseline <prev.json>`, `--exclude <globs>`, `--no-gitignore`, and `--include-clutter`), execute non-destructive tests/linters/CVE scanners, review `HIGH`-risk `coverage_ledger` units, validate findings, and generate requested artifacts.
 - **Uploaded Archive / Sandbox Mode (Claude.ai)**: Extract the uploaded `.zip` to a temp directory, run `scripts/sonar_scanner.py`, inspect `HIGH`-risk ledger units, validate findings, and produce `SONAR_AUDIT_DASHBOARD.html` as a downloadable artifact.
 
 ### Supported Flags / Intent Modifiers
@@ -41,15 +41,15 @@ Run the bundled zero-dependency scanner from the skill's `scripts/` directory:
 python <skill-dir>/scripts/sonar_scanner.py <target-path> --json-out /tmp/sonar_audit_raw.json --md-out /tmp/sonar_audit_raw.md
 ```
 
-*(Optional large-repo flags: `--exclude "docs_src/**,examples/**"`, `--git-base origin/main`, `--baseline prev_audit.json`. On Windows PowerShell, use `$env:TEMP\...`.)*
+*(Optional flags: `--exclude "docs_src/**,examples/**"`, `--git-base origin/main`, `--baseline prev_audit.json`, `--no-gitignore`, `--include-clutter`. On Windows PowerShell, use `$env:TEMP\...`.)*
 
-Inspect `attack_surface`, `coverage_ledger`, `architecture_cycles`, `findings`, `duplication_blocks`, `hotspots`, and SQALE baseline. If a SonarQube MCP server is connected in this session, cross-reference its active issues too.
+Inspect `workspace_hygiene`, `attack_surface`, `coverage_ledger`, `architecture_cycles`, `findings`, `duplication_blocks`, `hotspots`, and SQALE baseline. If a SonarQube MCP server is connected in this session, cross-reference its active issues too.
 
 ### Stage 2: Dynamic Execution & Supply-Chain Verification
 
 Run only **non-destructive** project checks already configured locally (mark missing tools `Not Configured`):
 - **Tests & Coverage**: `npm test -- --run` / `npx vitest run` / `npx jest --ci`, `pytest` (`--cov`), `go test -race ./...`, `cargo test`, `./mvnw test` / `./gradlew test`, `dotnet test`.
-- **Typecheck & Linter**: `npx tsc --noEmit`, `npx eslint .`, `npx biome check .`, `ruff check .`, `mypy .`, `pyright`, `go vet ./...`, `golangci-lint run`, `cargo clippy --all-targets`.
+- **Typecheck & Linter**: `npx tsc --noEmit` (if a workspace `npm run typecheck` uses `npm exec --workspace ... tsc` and pulls deprecated `tsc@2.x`, verify directly with `./node_modules/typescript/bin/tsc --noEmit`), `npx eslint .`, `npx biome check .`, `ruff check .`, `mypy .`, `pyright`, `go vet ./...`, `golangci-lint run`, `cargo clippy --all-targets`.
 - **Dependency CVEs**: `npm audit --omit=dev`, `pnpm audit --prod`, `pip-audit`, `cargo audit`, `govulncheck ./...`, `composer audit`.
 
 ### Stage 3: Coverage-Led Semantic Review & 4-Gate Refuter Triage
@@ -72,10 +72,10 @@ Consult `references/improvement-roadmap-template.md`. Synthesize concrete, codeb
 ### Stage 6: Validation, Quality Gate Scoring, SARIF & Dashboard Delivery
 
 1. Score `A–E` grades and `PASSED` / `WARN` / `FAILED` Quality Gate using `references/improvement-roadmap-template.md`.
-2. Merge Stage 2–5 updates into `/tmp/sonar_audit_enriched.json` and run the deterministic validator (plus SARIF export if `--sarif` or CI artifact is requested):
+2. Merge Stage 2–5 updates into `/tmp/sonar_audit_enriched.json` and run the deterministic validator with `--sync-summary` (so counts, SQALE debt, and grades match post-triage findings) plus SARIF export when requested:
 
 ```bash
-python <skill-dir>/scripts/validate_and_export.py --input /tmp/sonar_audit_enriched.json --repo-root <target-path> --sarif-out SONAR_AUDIT.sarif
+python <skill-dir>/scripts/validate_and_export.py --input /tmp/sonar_audit_enriched.json --repo-root <target-path> --sync-summary --sarif-out SONAR_AUDIT.sarif
 ```
 
 3. When `--report` / `--dashboard` is passed (or in Claude.ai sandbox mode), generate the paginated interactive HTML executive dashboard:

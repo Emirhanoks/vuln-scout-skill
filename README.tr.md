@@ -18,9 +18,9 @@
 
 ## Neden `sonar-audit`?
 
-Mevcut AI inceleme skill'lerinin çoğu ya yalnızca prompt talimatlarından oluşur (yanlış satır numarası ve sahte alarm üretir) ya da sadece siber güvenliğe odaklanıp ölü kodları, kopya kod bloklarını ve mimari borcu görmezden gelir. **`sonar-audit` v2.0.0**, kurumsal denetim araçlarının en güçlü yanlarını tek pakette birleştirir:
+Mevcut AI inceleme skill'lerinin çoğu ya yalnızca prompt talimatlarından oluşur (yanlış satır numarası ve sahte alarm üretir) ya da sadece siber güvenliğe odaklanıp ölü kodları, kopya kod bloklarını ve mimari borcu görmezden gelir. **`sonar-audit` v3.1.0**, kurumsal denetim araçlarının en güçlü yanlarını tek pakette birleştirir:
 
-1. **Lineer `O(N)` Çok Çekirdekli Statik Analiz Motoru (`sonar_scanner.py`)**: ~40.000 satır/sn hızında bellek dostu tarama, Python AST bilişsel karmaşıklık ve sanitizer temizlemeli (`int()`, `shlex.quote()`, `DOMPurify.sanitize()`) değişken içi taint takibi, çok dilli SAST, Shannon entropi gizli anahtar tarayıcısı, barrel farkındalıklı ölü kod grafiği, Tarjan SCC döngüsel bağımlılık tespiti (`ARCH-CIRCULAR-DEP`), 12 satırlık CPD kopya kod analizi, Git churn risk odakları ve SQALE teknik borç hesabı.
+1. **Lineer `O(N)` Çok Çekirdekli Statik Analiz Motoru (`sonar_scanner.py`)**: ~40.000 satır/sn hızında bellek dostu tarama, otomatik çalışma alanı hijyeni (`.gitignore` dışı bırakma ve Git dışı projelerde gizli anahtar klasörlerini koruma, iç içe yedek/kopya repo ve büyük arşiv tespiti), Python AST bilişsel karmaşıklık ve sanitizer temizlemeli (`int()`, `shlex.quote()`, `DOMPurify.sanitize()`) değişken içi taint takibi, çok dilli & Android XML SAST, Shannon entropi gizli anahtar tarayıcısı, barrel farkındalıklı ölü kod grafiği, Tarjan SCC döngüsel bağımlılık tespiti (`ARCH-CIRCULAR-DEP`), 12 satırlık CPD kopya kod analizi, Git churn risk odakları ve SQALE teknik borç hesabı.
 2. **Saldırı Yüzeyi ve Kapsam Defteri (`scanner_surface.py`)**: API route'larını, auth/ödeme noktalarını, AI/LLM uçlarını ve Docker/CI dosyalarını `HIGH` / `MEDIUM` / `LOW` birimlere ayırarak hiçbir modülün atlanmamasını sağlar.
 3. **AI/LLM ve Sharp-Edges Koruması**: OWASP LLM01/LLM05 açıklarını (sistem prompt enjeksiyonu, LLM çıktısının `eval`/`exec`/SQL'e verilmesi) ve sessizce fail-open kalan varsayılanları (`process.env.JWT_SECRET || "dev"`, `os.getenv("SECRET", "fallback")`, mass assignment, open redirect) yakalar.
 4. **4 Kapılı Yanlış Pozitif Eleme (`fp-check`) & SARIF 2.1.0 (`validate_and_export.py`)**: Her `CRITICAL`/`BLOCKER` bulguyu 4 kapıdan geçirip `confirmed` / `needs_verification` / `rejected_fp` olarak etiketler, her `dosya:satır` iddiasını diskte doğrular ve GitHub Code Scanning / SonarQube uyumlu SARIF 2.1.0 çıktısı üretir.
@@ -112,7 +112,7 @@ python skills/sonar-audit/scripts/generate_dashboard.py \
 
 ---
 
-## Kendi Kendini Test Etme (8 Senaryolu QA Paketi)
+## Kendi Kendini Test Etme (11 Senaryolu QA Paketi)
 
 ```bash
 python -B tests/run_qa_suite.py

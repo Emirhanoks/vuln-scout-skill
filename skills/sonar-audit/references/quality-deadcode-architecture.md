@@ -13,7 +13,7 @@ Before marking any `DEAD-ORPHAN-FILE`, `DEAD-UNUSED-EXPORT`, or `DEAD-UNUSED-DEP
 | **NestJS / Angular / TypeORM** | `@Controller`, `@Injectable`, `@Module`, `@Entity`, `@Cron`, `@EventPattern` classes wired by DI metadata |
 | **FastAPI / Django / Flask** | `@app.get`/`@router.*` handlers, `urls.py` views, `models.py`, `admin.py`, `signals.py` (`@receiver`), `migrations/*.py`, `conftest.py`, `manage.py` |
 | **Go / Rust / Java / .NET** | `cmd/**/main.go`, `init()`, `Test*`, Spring `@RestController`/`@Service`/`@Component`, ASP.NET Controllers & `Program.cs` DI registrations |
-| **Build / CLI / Tooling** | `package.json` `bin`, `main`, `exports`, `scripts` entries; `postcss`/`tailwind`/`eslint`/`vite`/`webpack` plugins referenced only in config strings |
+| **Build / CLI / Tooling** | `package.json` `bin`, `main`, `exports`, `scripts` entries; `*.d.ts`, `*.config.*`, `.*rc.*`, `*.gradle.kts` toolchain files; `postcss`/`tailwind`/`eslint`/`vite`/`webpack` plugins referenced only in config strings |
 | **DB Drivers & Runtime Peers** | `pg`, `mysql2`, `psycopg2`, `uvicorn`, `gunicorn`, `tsx` used dynamically by ORMs or start commands |
 
 ### Confidence Classification Rule
@@ -25,7 +25,7 @@ Before marking any `DEAD-ORPHAN-FILE`, `DEAD-UNUSED-EXPORT`, or `DEAD-UNUSED-DEP
 - **Async / Promise Hazards**: Unawaited async calls inside loops/handlers, `forEach(async ...)` ignoring rejections, unhandled `Promise.all` partial failure corrupting state.
 - **Transaction & Idempotency Gaps**: Multi-table writes without DB transactions; external API calls inside open DB transactions holding locks; webhook/queue consumers lacking idempotency keys.
 - **Resource & Memory Leaks**: Unclosed DB/HTTP/file handles (`with` / `try-finally` missing), unbounded in-memory caches/arrays growing per request, timers/listeners registered in React `useEffect` or services without cleanup.
-- **Precision & Boundary Bugs**: IEEE-754 floats (`0.1 + 0.2`) for currency instead of integer cents/`Decimal`; naive local-time vs UTC comparisons; off-by-one pagination (`limit`/`offset` or cursor ties).
+- **Precision, Platform & Tooling Bugs**: IEEE-754 floats (`0.1 + 0.2`) for currency instead of integer cents/`Decimal`; naive local-time vs UTC comparisons; `new URL(..., import.meta.url).pathname` breaking Windows paths instead of `fileURLToPath(...)`; `npm exec --workspace ... tsc` pulling deprecated `tsc@2.x` instead of workspace `typescript`.
 
 ## 3. Performance, Scalability & Operational Maturity
 

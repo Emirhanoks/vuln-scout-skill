@@ -37,6 +37,7 @@ from scanner_graph_cpd import (
     get_git_churn,
     parse_manifest_record,
 )
+from scanner_hygiene import inspect_workspace_hygiene
 from scanner_multilang import analyze_brace_functions, scan_lines_sast_and_secrets
 from scanner_python_ast import analyze_python_ast
 from scanner_surface import build_surface_and_ledger, detect_file_surfaces
@@ -204,7 +205,8 @@ def _collect_records(target: Path, excludes: List[str]) -> Tuple[List[Dict[str, 
     return [r for r in res if r is not None], is_single, root
 
 
-def _grade_and_gate(findings: List[Dict[str, Any]], total_code_loc: int, dup_pct: float) -> Dict[str, Any]:
+def compute_grades_and_gate(findings: List[Dict[str, Any]], total_code_loc: int, dup_pct: float) -> Dict[str, Any]:
+    """Compute Security/Reliability/Maintainability/Cleanliness grades, SQALE debt, and Quality Gate."""
     sec = [f for f in findings if f["category"] == "SECURITY"]
     bugs = [f for f in findings if f["category"] == "BUG"]
     dead = [f for f in findings if f["category"] == "DEAD_CODE"]
@@ -302,8 +304,17 @@ def scan_repository(
     t0 = time.time()
     opts = opts or {}
     target = target.resolve()
-    records, is_single, root = _collect_records(target, opts.get("excludes") or [])
+    hygiene_excludes: List[str] = []
+    hygiene_hits: List[Dict[str, Any]] = []
+    hygiene_meta: Dict[str, Any] = {"is_git_repo": False, "gitignore_present": False, "auto_excluded_dirs": [], "nested_duplicate_dirs": [], "large_archives": []}
+    if target.is_dir():
+        hygiene_excludes, hygiene_hits, hygiene_meta = inspect_workspace_hygiene(
+            target, use_gitignore=not opts.get("no_gitignore", False), include_clutter=bool(opts.get("include_clutter", False))
+        )
+    merged_excludes = list(dict.fromkeys((opts.get("excludes") or []) + hygiene_excludes))
+    records, is_single, root = _collect_records(target, merged_excludes)
     all_findings, all_metrics, lang_stats, prod_files, test_files = _aggregate_records(records)
+    all_findings.extend(hygiene_hits)
 
     cycles: List[Dict[str, Any]] = []
     if not is_single:
@@ -326,7 +337,7 @@ def scan_repository(
         "total_findings": len(all_findings), "findings_returned": min(len(all_findings), max_findings),
         "severity_counts": {k: sum(1 for f in all_findings if f["severity"] == k) for k in ("BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO")},
         "category_counts": {k: sum(1 for f in all_findings if f["category"] == k) for k in ("SECURITY", "BUG", "DEAD_CODE", "CODE_SMELL")},
-        "circular_dependencies": len(cycles), **_grade_and_gate(all_findings, total_code_loc, dup_pct),
+        "circular_dependencies": len(cycles), **compute_grades_and_gate(all_findings, total_code_loc, dup_pct),
     }
     if test_files == 0:
         summary["test_suite_note"] = "No test files detected in scanned scope; verify test health in Stage 2."
@@ -335,7 +346,7 @@ def scan_repository(
 
     return {
         "project_name": target.name, "target_path": str(target), "scan_duration_sec": round(time.time() - t0, 3),
-        "frameworks": detect_frameworks_from_records(records), "summary": summary,
+        "frameworks": detect_frameworks_from_records(records), "workspace_hygiene": hygiene_meta, "summary": summary,
         "languages": dict(sorted(lang_stats.items(), key=lambda kv: kv[1]["code_loc"], reverse=True)),
         "attack_surface": attack_surface, "coverage_ledger": coverage_ledger, "architecture_cycles": cycles,
         "findings": all_findings[:max_findings], "duplication_blocks": dup_blocks,
@@ -371,6 +382,8 @@ def main() -> int:
     parser.add_argument("--exclude", default="", help="Comma-separated glob patterns to exclude")
     parser.add_argument("--git-base", default="", help="Filter findings to files changed vs git ref")
     parser.add_argument("--baseline", default="", help="Previous audit JSON to compute new/resolved diff")
+    parser.add_argument("--no-gitignore", action="store_true", help="Do not auto-exclude directories listed in root .gitignore")
+    parser.add_argument("--include-clutter", action="store_true", help="Include nested duplicate backup/clutter directories in scan")
     args = parser.parse_args()
 
     target = Path(args.target)
@@ -381,6 +394,8 @@ def main() -> int:
         "excludes": [x.strip() for x in args.exclude.split(",") if x.strip()],
         "git_base": args.git_base or None,
         "baseline": args.baseline or None,
+        "no_gitignore": args.no_gitignore,
+        "include_clutter": args.include_clutter,
     }
     result = scan_repository(target, max_findings=args.max_findings, opts=opts)
     if args.json_out:

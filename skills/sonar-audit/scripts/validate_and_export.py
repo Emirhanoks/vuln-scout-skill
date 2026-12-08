@@ -9,6 +9,10 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from sonar_scanner import compute_grades_and_gate
+
 VALID_SEVERITIES = {"BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO"}
 VALID_CATEGORIES = {"SECURITY", "BUG", "DEAD_CODE", "CODE_SMELL"}
 VALID_VERDICTS = {"confirmed", "needs_verification", "rejected_fp"}
@@ -30,41 +34,42 @@ def _infer_verdict(finding: Dict[str, Any]) -> str:
     return "needs_verification" if "verification" in conf else "confirmed"
 
 
+def _validate_file_location(file_rel: str, line: int, idx: int, repo_root: Path) -> Optional[str]:
+    target_file = (repo_root / file_rel).resolve()
+    try:
+        target_file.relative_to(repo_root.resolve())
+    except ValueError:
+        return f"Finding[{idx}] path escapes repo_root: {file_rel}"
+    if not target_file.is_file():
+        return f"Finding[{idx}] references nonexistent file: {file_rel}"
+    if line > 1:
+        line_count = max(1, len(target_file.read_text(encoding="utf-8", errors="replace").splitlines()))
+        if line > line_count:
+            return f"Finding[{idx}] line {line} exceeds {file_rel} length ({line_count})"
+    return None
+
+
 def _validate_single_finding(
     finding: Dict[str, Any], idx: int, repo_root: Optional[Path]
 ) -> Tuple[Optional[str], bool]:
     """Validate one finding record; return (error_msg, is_active)."""
-    sev = finding.get("severity")
-    cat = finding.get("category")
+    sev, cat = finding.get("severity"), finding.get("category")
     rule_id = str(finding.get("rule_id") or "").strip()
     msg = str(finding.get("message") or "").strip()
     file_rel = str(finding.get("file") or "").strip()
     line = finding.get("line", 1)
     verdict = _infer_verdict(finding)
 
-    if sev not in VALID_SEVERITIES:
-        return f"Finding[{idx}] invalid severity: {sev!r}", False
-    if cat not in VALID_CATEGORIES:
-        return f"Finding[{idx}] invalid category: {cat!r}", False
+    if sev not in VALID_SEVERITIES or cat not in VALID_CATEGORIES or verdict not in VALID_VERDICTS:
+        return f"Finding[{idx}] invalid severity/category/verdict", False
     if not rule_id or not msg or not file_rel:
         return f"Finding[{idx}] missing rule_id, message, or file", False
-    if verdict not in VALID_VERDICTS:
-        return f"Finding[{idx}] invalid verdict: {verdict!r}", False
     if not isinstance(line, int) or line < 1:
         return f"Finding[{idx}] invalid line number: {line!r}", False
-
     if repo_root is not None and verdict != "rejected_fp":
-        target_file = (repo_root / file_rel).resolve()
-        try:
-            target_file.relative_to(repo_root.resolve())
-        except ValueError:
-            return f"Finding[{idx}] path escapes repo_root: {file_rel}", False
-        if not target_file.is_file():
-            return f"Finding[{idx}] references nonexistent file: {file_rel}", False
-        line_count = max(1, len(target_file.read_text(encoding="utf-8", errors="replace").splitlines()))
-        if line > line_count:
-            return f"Finding[{idx}] line {line} exceeds {file_rel} length ({line_count})", False
-
+        loc_err = _validate_file_location(file_rel, line, idx, repo_root)
+        if loc_err:
+            return loc_err, False
     return None, verdict != "rejected_fp"
 
 
@@ -102,6 +107,28 @@ def validate_audit_data(
         "high_risk_pending": len(high_pending),
     }
     return errors, stats
+
+
+def sync_summary_metrics(data: Dict[str, Any]) -> None:
+    """Recalculate active finding counts, SQALE debt, and grades after triage and semantic additions."""
+    summary = data.setdefault("summary", {})
+    combined = list(data.get("findings") or []) + list(data.get("semantic_findings") or [])
+    active = [f for f in combined if _infer_verdict(f) != "rejected_fp"]
+    rejected = len(combined) - len(active)
+
+    summary["total_findings"] = len(active)
+    summary["findings_returned"] = len(active)
+    summary["false_positives_filtered"] = rejected
+    summary["severity_counts"] = {k: sum(1 for f in active if f.get("severity") == k) for k in ("BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO")}
+    summary["category_counts"] = {k: sum(1 for f in active if f.get("category") == k) for k in ("SECURITY", "BUG", "DEAD_CODE", "CODE_SMELL")}
+
+    graded = compute_grades_and_gate(active, int(summary.get("code_loc") or 0), float(summary.get("duplication_pct") or 0.0))
+    test_health = (data.get("ratings") or {}).get("test_health") or (summary.get("ratings") or {}).get("test_health")
+    if test_health:
+        graded["ratings"]["test_health"] = test_health
+    summary.update(graded)
+    if isinstance(data.get("ratings"), dict):
+        data["ratings"] = dict(graded["ratings"])
 
 
 def build_sarif(data: Dict[str, Any]) -> Dict[str, Any]:
@@ -149,7 +176,7 @@ def build_sarif(data: Dict[str, Any]) -> Dict[str, Any]:
             "tool": {
                 "driver": {
                     "name": "sonar-audit",
-                    "version": "3.0.0",
+                    "version": "3.1.0",
                     "informationUri": "https://github.com/Emirhanoks/vuln-scout-skill",
                     "rules": list(rules_map.values()),
                 }
@@ -165,6 +192,8 @@ def main() -> int:
     parser.add_argument("--repo-root", help="Optional repository root to verify every file:line claim")
     parser.add_argument("--sarif-out", help="Optional path to write SARIF 2.1.0 output")
     parser.add_argument("--strict-coverage", action="store_true", help="Fail if HIGH-risk ledger units remain unreviewed")
+    parser.add_argument("--sync-summary", action="store_true", help="Recalculate summary counts, SQALE debt, and ratings after FP triage")
+    parser.add_argument("--enriched-out", help="Optional output JSON path when --sync-summary is used (defaults to --input)")
     args = parser.parse_args()
 
     in_path = Path(args.input)
@@ -179,6 +208,11 @@ def main() -> int:
         for e in errors:
             print(f"VALIDATION ERROR: {e}", file=sys.stderr)
         return 1
+
+    if args.sync_summary:
+        sync_summary_metrics(data)
+        out_json = Path(args.enriched_out) if args.enriched_out else in_path
+        out_json.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
     if args.sarif_out:
         sarif = build_sarif(data)

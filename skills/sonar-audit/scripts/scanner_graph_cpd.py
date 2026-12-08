@@ -24,6 +24,8 @@ EXPORT_JS_RE = re.compile(
 ENTRYPOINT_CODE_RE = re.compile(
     r"""(?:if\s+__name__\s*==\s*['"]__main__['"]|func\s+main\s*\(|static\s+(?:async\s+)?(?:void|Task(?:<int>)?)\s+Main\s*\(|fn\s+main\s*\()"""
 )
+NPM_WORKSPACE_TSC_RE = re.compile(r"""\bnpm\s+exec\b(?=[^\n"']*(?:--workspace|-w)\b)[^\n"']*--\s+tsc\b""")
+NPM_RAW_TSC_DEP_RE = re.compile(r"""^\s*["']tsc["']\s*:\s*["']""")
 
 
 def extract_cpd_windows(lines: List[str], lang: str, is_test: bool, window_size: int = 12) -> Tuple[List[Tuple[str, int, int]], int]:
@@ -79,9 +81,15 @@ def _parse_npm_manifest(rel_path: str, text: str) -> Optional[Dict[str, Any]]:
     except (ValueError, TypeError):
         return None
     entries = [pkg[k] for k in ("main", "module", "types", "typings") if isinstance(pkg.get(k), str)]
+    tsc_issues: List[Tuple[int, str]] = []
+    for idx, ln in enumerate(text.splitlines(), start=1):
+        if NPM_WORKSPACE_TSC_RE.search(ln):
+            tsc_issues.append((idx, "Script runs 'npm exec --workspace ... -- tsc' which resolves deprecated npm package tsc instead of workspace typescript."))
+        elif NPM_RAW_TSC_DEP_RE.match(ln):
+            tsc_issues.append((idx, "Standalone 'tsc' npm dependency resolves deprecated tsc@2.x; install 'typescript' instead."))
     return {
         "kind": "npm", "file": rel_path, "deps": list((pkg.get("dependencies") or {}).keys()),
-        "scripts_blob": json.dumps(pkg.get("scripts") or {}).lower(), "entries": entries,
+        "scripts_blob": json.dumps(pkg.get("scripts") or {}).lower(), "entries": entries, "tsc_issues": tsc_issues,
     }
 
 
@@ -227,6 +235,11 @@ def _collect_barrel_protected(
 def _check_npm_manifest_deps(man: Dict[str, Any], token_files: Dict[str, Set[str]]) -> List[Dict[str, Any]]:
     findings: List[Dict[str, Any]] = []
     mfile, sblob = man["file"], man["scripts_blob"]
+    for ln, reason in man.get("tsc_issues", []):
+        findings.append(make_finding("BUG-NPM-TSC-SCRIPT", "MAJOR", "BUG", (mfile, ln), {
+            "message": reason, "cwe": "CWE-1104",
+            "remediation": "Invoke workspace typescript directly (e.g. tsc -p <tsconfig> --noEmit or node node_modules/typescript/bin/tsc --noEmit).",
+        }))
     for dep in man["deps"]:
         low = dep.lower()
         if low in EXEMPT_DEPS or low.startswith("@types/") or low in sblob:
@@ -283,6 +296,18 @@ def _check_record_exports(
     return findings
 
 
+def _is_exempt_orphan(rel: str, has_entrypoint: bool) -> bool:
+    low_rel = rel.lower()
+    name_low = Path(low_rel).name
+    stem_low = Path(low_rel).stem
+    parts = set(low_rel.split("/")[:-1])
+    if stem_low in EXEMPT_FILE_STEMS or (parts & EXEMPT_PATH_PARTS) or has_entrypoint:
+        return True
+    if low_rel.endswith((".d.ts", ".d.mts", ".d.cts", ".gradle", ".gradle.kts")):
+        return True
+    return ".config." in name_low or (name_low.startswith(".") and name_low.endswith(("rc.js", "rc.cjs", "rc.mjs", "rc.ts")))
+
+
 def _check_orphan_records(
     records: List[Dict[str, Any]], token_files: Dict[str, Set[str]], in_degree: Counter[str], barrel_protected: Set[str]
 ) -> List[Dict[str, Any]]:
@@ -291,12 +316,9 @@ def _check_orphan_records(
     findings: List[Dict[str, Any]] = []
     for rec in records:
         rel, lang = rec["rel_path"], rec["lang"]
-        if lang not in CODE_LANGS or rec["is_test"] or rel in barrel_protected:
+        if lang not in CODE_LANGS or rec["is_test"] or rel in barrel_protected or _is_exempt_orphan(rel, rec["has_entrypoint"]):
             continue
         stem = Path(rel).stem
-        parts = set(rel.lower().split("/")[:-1])
-        if stem.lower() in EXEMPT_FILE_STEMS or (parts & EXEMPT_PATH_PARTS) or rec["has_entrypoint"]:
-            continue
         stem_refs = bool(token_files.get(stem, set()) - {rel}) or in_degree.get(rel, 0) > 0
         all_syms = [s for s, _ in rec["js_exports"]] + [s for s, _ in rec["py_public_defs"]] + rec["other_syms"]
         if not stem_refs and not any((token_files.get(sym, set()) - {rel}) for sym in all_syms):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""10-Scenario QA, Taint, Tarjan SCC, Scale, SARIF & Self-Audit Suite for sonar-audit."""
+"""11-Scenario QA, Taint, Tarjan SCC, Scale, HR Regressions, SARIF & Self-Audit Suite for sonar-audit."""
 
 from __future__ import annotations
 
@@ -354,6 +354,95 @@ def test_scenario_10_scale_throughput(tmp_root: Path) -> None:
     print(f"SCENARIO 10 PASS: {r10['summary']['files_scanned']} files / {r10['summary']['code_loc']} LOC in {r10['_wall_sec']}s")
 
 
+def _write_s11_hr_files(s11: Path) -> None:
+    (s11 / ".gitignore").write_text("_sync/\n_gizli/\n", encoding="utf-8")
+    (s11 / "package.json").write_text(json.dumps({
+        "name": "hr-demo",
+        "scripts": {"typecheck": "npm exec --workspace=web -- tsc --noEmit"},
+        "dependencies": {"next": "15.0.0"},
+    }, indent=2), encoding="utf-8")
+    pem_body = "-----BEGIN " + "PRIVATE KEY-----\nMIIBVwIBADANBgkqhkiG9w0BAQEFAASCA\n-----END " + "PRIVATE KEY-----\n"
+    (s11 / "_gizli" / "update-private.pem").write_text(pem_body, encoding="utf-8")
+    (s11 / "_sync" / "dup_copy.ts").write_text(f"export function dupSync(orderPayload: any, idx: number) {{\n{_dup_block()}\n  return item1;\n}}\n", encoding="utf-8")
+    (s11 / "hr_demo" / "package.json").write_text('{"name": "hr-nested"}\n', encoding="utf-8")
+    (s11 / "hr_demo" / "src" / "app.ts").write_text(f"export function dupNested(orderPayload: any, idx: number) {{\n{_dup_block()}\n  return item1;\n}}\n", encoding="utf-8")
+    (s11 / "src" / "safe_patterns.ts").write_text(
+        'export async function ok(tx: any, re: RegExp, input: string, bio: string, id: number) {\n'
+        '  const m = re.exec(input + "x");\n'
+        '  const m2 = /([a-z]+)/.exec(input + "y");\n'
+        '  await tx.$executeRaw`UPDATE users SET bio = ${bio} WHERE id = ${id}`;\n'
+        '  return { m, m2 };\n}\n', encoding="utf-8",
+    )
+    (s11 / "src" / "vuln_patterns.ts").write_text(
+        'export async function bad(tx: any, req: any, url: URL) {\n'
+        '  const host = req.headers.get("x-forwarded-host");\n'
+        '  if (!url.href.startsWith(this.base)) throw new Error("bad");\n'
+        '  await tx.$queryRawUnsafe(`SELECT * FROM users WHERE name = ${req.body.q}`);\n'
+        '  return host;\n}\n', encoding="utf-8",
+    )
+    bad_db_uri = "postgresql://${U}:" + "RealProdSecret99@db:5432/app"
+    (s11 / "docker-compose.yml").write_text(
+        "services:\n  web:\n    environment:\n"
+        "      SAFE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/app\n"
+        f"      BAD_URL: {bad_db_uri}\n", encoding="utf-8",
+    )
+    (s11 / "next-env.d.ts").write_text("/// <reference types=\"next\" />\n", encoding="utf-8")
+    (s11 / "playwright.config.ts").write_text("export const pwCfg = { retries: 1 };\n", encoding="utf-8")
+    (s11 / "mobile" / "android" / "build.gradle.kts").write_text("plugins { }\n", encoding="utf-8")
+    (s11 / "mobile" / "android" / "res" / "xml" / "network_security_config.xml").write_text(
+        "<network-security-config>\n"
+        '  <base-config cleartextTrafficPermitted="true" />\n'
+        '  <domain-config cleartextTrafficPermitted="true">\n'
+        "    <domain>10.0.2.2</domain>\n  </domain-config>\n</network-security-config>\n", encoding="utf-8",
+    )
+    (s11 / "tests" / "unit" / "paths.test.mjs").write_text(
+        'import fs from "fs";\nconst SRC = new URL("../src", ' + "import.meta.url).pathname;\nvoid fs; void SRC;\n", encoding="utf-8",
+    )
+
+
+def test_scenario_11_realworld_hr_regressions(tmp_root: Path) -> None:
+    """Scenario 11: Real-World Regressions & Hygiene Guards Exposed by HR Monorepo Audit."""
+    s11 = tmp_root / "hr_demo"
+    for sub in ("_gizli", "_sync", "hr_demo/src", "src", "mobile/android/res/xml", "tests/unit"):
+        (s11 / sub).mkdir(parents=True)
+    _write_s11_hr_files(s11)
+
+    r11 = run_scan(s11, tmp_root, "s11_hr")
+    findings = r11["findings"]
+    hygiene = r11["workspace_hygiene"]
+    assert "_sync" in hygiene["auto_excluded_dirs"] and "hr_demo" in hygiene["auto_excluded_dirs"]
+    assert "_gizli" not in hygiene["auto_excluded_dirs"]
+    assert not any(f["file"].startswith("_sync/") for f in findings)
+
+    pairs = {(f["rule_id"], f["file"]) for f in findings}
+    must_have = {
+        ("SEC-PEM-KEY", "_gizli/update-private.pem"), ("HYGIENE-NESTED-DUP-DIR", "hr_demo/package.json"),
+        ("SEC-SQLI-INTERP", "src/vuln_patterns.ts"), ("SEC-FORWARDED-HOST-TRUST", "src/vuln_patterns.ts"),
+        ("SEC-URL-PREFIX-BYPASS", "src/vuln_patterns.ts"), ("SEC-DB-URI", "docker-compose.yml"),
+        ("SEC-ANDROID-CLEARTEXT", "mobile/android/res/xml/network_security_config.xml"),
+        ("BUG-NODE-URL-PATHNAME", "tests/unit/paths.test.mjs"), ("BUG-NPM-TSC-SCRIPT", "package.json"),
+    }
+    assert not (must_have - pairs), f"S11 missing detections: {must_have - pairs}"
+    for fp in (("SEC-CMD-INJ", "src/safe_patterns.ts"), ("SEC-SQLI-INTERP", "src/safe_patterns.ts"),
+               ("DEAD-ORPHAN-FILE", "next-env.d.ts"), ("DEAD-ORPHAN-FILE", "playwright.config.ts"),
+               ("DEAD-ORPHAN-FILE", "mobile/android/build.gradle.kts")):
+        assert fp not in pairs, f"S11 unexpected FP: {fp}"
+    assert len([f for f in findings if f["rule_id"] == "SEC-ANDROID-CLEARTEXT"]) == 1
+    assert len([f for f in findings if f["rule_id"] == "SEC-DB-URI"]) == 1
+
+    # Verify --sync-summary and SARIF generation after FP triage + semantic addition
+    findings[0]["verdict"] = "rejected_fp"
+    r11["semantic_findings"] = [{"rule_id": "SEM-TEST", "severity": "CRITICAL", "category": "SECURITY", "file": "src/vuln_patterns.ts", "line": 1, "verdict": "confirmed", "message": "Sem", "remediation": "Fix"}]
+    s11_json, s11_sarif = tmp_root / "s11_sync.json", tmp_root / "s11.sarif"
+    s11_json.write_text(json.dumps(r11), encoding="utf-8")
+    rs = subprocess.run([sys.executable, "-B", VALIDATOR, "--input", str(s11_json), "--repo-root", str(s11), "--sync-summary", "--sarif-out", str(s11_sarif)], capture_output=True, text=True, check=False)
+    assert rs.returncode == 0, f"Validator --sync-summary failed: {rs.stderr}"
+    synced = json.loads(s11_json.read_text(encoding="utf-8"))
+    assert synced["summary"]["false_positives_filtered"] == 1
+    assert synced["summary"]["total_findings"] == len(findings)  # -1 FP + 1 semantic
+    print("SCENARIO 11 PASS: Zero HR FPs, hygiene auto-exclude, Android/tsc/URL/node regressions & --sync-summary OK")
+
+
 def _force_rmtree(path: Path) -> None:
     if not path.exists():
         return
@@ -381,7 +470,8 @@ def main() -> int:
         test_scenario_7_and_8_self_audit_and_packaging(tmp_root)
         test_scenario_9_taint_cycles_barrels_baseline(tmp_root)
         test_scenario_10_scale_throughput(tmp_root)
-        print("ALL 10 QA SCENARIOS PASSED 100%!")
+        test_scenario_11_realworld_hr_regressions(tmp_root)
+        print("ALL 11 QA SCENARIOS PASSED 100%!")
     finally:
         _force_rmtree(tmp_root)
     return 0
