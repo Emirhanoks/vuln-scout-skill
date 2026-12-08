@@ -19,6 +19,7 @@ Sunucu yok, Docker yok, `pip install` yok. Her bulgu size gösterilmeden önce g
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-059669?style=flat-square)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B%20yalnızca%20stdlib-1e293b?style=flat-square)](#nasıl-çalışır)
 [![SARIF 2.1.0](https://img.shields.io/badge/çıktı-SARIF%202.1.0-0284c7?style=flat-square)](#cida-kullanım-github-action)
+[![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-Vuln%20Scout%20Code%20Audit-167a61?style=flat-square&logo=github)](https://github.com/marketplace/actions/vuln-scout-code-audit)
 [![Agent Skill](https://img.shields.io/badge/agent%20skill-Claude%20%7C%20Codex%20%7C%20Cursor%20%7C%20Gemini-334155?style=flat-square)](#kurulum)
 
 </div>
@@ -105,7 +106,7 @@ Tek ve bağımsız bir HTML dosyası: kalite kapısı, güvenlik / güvenilirlik
 | Ortam | Komut |
 | :--- | :--- |
 | **Tüm ajanlar** (Claude Code, Codex, Cursor, Gemini CLI, Antigravity) | `npx skills add Emirhanoks/vuln-scout-skill` |
-| **GitHub Actions** | `uses: Emirhanoks/vuln-scout-skill@v4` (bkz. [CI](#cida-kullanım-github-action)) |
+| **GitHub Actions** | `uses: Emirhanoks/vuln-scout-skill@v4`, [GitHub Marketplace](https://github.com/marketplace/actions/vuln-scout-code-audit)'te listeli (bkz. [CI](#cida-kullanım-github-action)) |
 | **Claude Code eklenti pazarı** | `/plugin marketplace add Emirhanoks/vuln-scout-skill` ardından `/plugin install vuln-scout@vuln-scout-skill` |
 | **Claude.ai ve Claude Desktop** | [`dist/vuln-scout.zip`](dist/vuln-scout.zip) dosyasını indirip *Ayarlar → Yetenekler → Skills* altından yükleyin ve kod çalıştırmayı açın |
 | **Elle** | [`skills/vuln-scout/`](skills/vuln-scout/) klasörünü `~/.claude/skills/vuln-scout/` (veya paylaşılan repoda `.claude/skills/`) altına kopyalayın |
