@@ -1,0 +1,43 @@
+name: Bug Report or False Positive
+description: Report a scanner bug, cross-platform regression, or false positive finding
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      options:
+        - vuln_scout_scanner.py (Core O(N) Engine)
+        - scanner_python_ast.py (Python AST & Taint)
+        - scanner_multilang.py (JS/TS, Polyglot & Android SAST)
+        - scanner_graph_cpd.py (Tarjan SCC, Dead Code & CPD)
+        - scanner_hygiene.py (Workspace Hygiene)
+        - validate_and_export.py (Validator & SARIF 2.1.0)
+        - generate_dashboard.py / HTML Dashboard
+        - Packaging / Skill Installation
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Python version, and AI agent (if applicable)
+      placeholder: "e.g., Windows 11, Python 3.12.4, Claude Code"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Command & Minimal Reproduction
+      description: Exact command run and minimal snippet reproducing the issue or false positive
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: Describe what vuln-scout reported vs. what you expected
+    validations:
+      required: true

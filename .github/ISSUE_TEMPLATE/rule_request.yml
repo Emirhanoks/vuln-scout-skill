@@ -1,0 +1,32 @@
+name: SAST Rule or Framework Request
+description: Propose a new security rule, language analyzer, or dead-code framework exemption
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Proposal Category
+      options:
+        - New Security / Taint Rule (SAST)
+        - New Reliability / Bug Rule
+        - Framework Dead-Code Exemption
+        - Dashboard / SARIF Enhancement
+        - Documentation / Localization
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Technical Rationale & CWE / OWASP Mapping
+      description: Explain the vulnerability class or framework entrypoint pattern and why deterministic detection is valuable
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Positive & Negative Code Examples
+      description: Provide both a vulnerable/true-positive snippet and a safe/false-positive snippet
+      render: text
+    validations:
+      required: true

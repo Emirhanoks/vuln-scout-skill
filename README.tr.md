@@ -1,12 +1,16 @@
 <div align="center">
 
-![Vuln Scout Kurumsal Banner](assets/hero-banner.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-banner.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/hero-banner-light.svg" />
+  <img alt="Vuln Scout Kurumsal Banner" src="assets/hero-banner.svg" />
+</picture>
 
 # `vuln-scout` — Kurumsal Deterministik SAST, Taint ve Kalite Kapısı Skill'i
 
 **[English (README.md)](README.md)** | **Türkçe**
 
-[Genel Bakış](#neden-vuln-scout) · [Mimari](#mimari) · [Performans](#yüksek-ölçekli-performans-testleri) · [Kurulum](#kurulum) · [CLI & SARIF](#bağımsız-cli-sarif-ve-ci-entegrasyonu) · [Güvenlik](SECURITY.md)
+[Genel Bakış](#neden-vuln-scout) · [Mimari](#mimari) · [Performans](#yüksek-ölçekli-performans-testleri) · [Kurulum](#kurulum) · [CLI & SARIF](#bağımsız-cli-sarif-ve-ci-entegrasyonu) · [Ürün Sitesi](https://emirhanoks.github.io/vuln-scout-skill/) · [Güvenlik](SECURITY.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-059669?style=flat-square)](LICENSE)
 [![Release](https://img.shields.io/badge/Sürüm-v4.0.0-2563eb?style=flat-square)](CHANGELOG.md)
@@ -18,6 +22,13 @@
 *Harici analiz sunucusu veya `pip install` gerektirmeden tekil modüllerden 3.000+ dosyalık dev monorepolara kadar lineer `O(N)` hızda çalışan; değişken içi taint takibi, Tarjan döngüsel bağımlılık analizi, çalışma alanı hijyeni, ölü kod/barrel grafiği, AI/LLM güvenlik denetimi, OASIS SARIF 2.1.0 çıktısı, kurumsal Koyu/Açık temalı HTML yönetici panosu ve 3 aşamalı **"Daha Neler Geliştirilebilir?"** yol haritası sunan denetim skill'i.*
 
 </div>
+
+| Tarama Hızı | Çalışma Zamanı Bağımlılığı | Doğrulama Standardı | Çıktı Formatları |
+| :--- | :--- | :--- | :--- |
+| **~40.000 satır/sn** (`O(N)`) | **Sıfır `pip install`** (Python 3.8+ stdlib) | **4 Kapılı `fp-check`** + disk doğrulama | **OASIS SARIF 2.1.0** + Koyu/Açık HTML |
+
+> [!IMPORTANT]
+> **Varsayılan Olarak Salt-Okunur & Sıfır Halüsinasyon:** `vuln-scout`, `--fix` açıkça onaylanmadıkça tek bir kaynak dosyaya dahi dokunmaz. Raporlama veya SARIF çıktısından önce [`validate_and_export.py`](skills/vuln-scout/scripts/validate_and_export.py) her aktif bulguyu gerçek disk dosyası ve satır sınırlarıyla doğrular.
 
 ---
 
@@ -35,9 +46,17 @@ Yalnızca prompt'a dayalı yapay zeka incelemeleri sahte satır numarası uydura
 
 ## Mimari ve Görsel Özet
 
-![6 Aşamalı Denetim Hattı](assets/pipeline-architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-architecture.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/pipeline-architecture-light.svg" />
+  <img alt="6 Aşamalı Denetim Hattı" src="assets/pipeline-architecture.svg" />
+</picture>
 
-![Kurumsal Yönetici HTML Pano Önizlemesi](assets/dashboard-preview.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-preview.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/dashboard-preview-light.svg" />
+  <img alt="Kurumsal Yönetici HTML Pano Önizlemesi" src="assets/dashboard-preview.svg" />
+</picture>
 
 ---
 
@@ -150,8 +169,10 @@ python skills/vuln-scout/scripts/generate_dashboard.py \
 python -B tests/run_qa_suite.py
 ```
 
-Katkı kuralları, güvenlik politikası ve sürüm geçmişi için [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) ve [CHANGELOG.md](CHANGELOG.md) dosyalarına göz atın.
+---
 
-## Lisans
-
-[MIT Lisansı](LICENSE) altında yayınlanmıştır.
+| Dokümantasyon | Yönetişim | Sürüm & Güvenlik | Ekosistem |
+| :--- | :--- | :--- | :--- |
+| [English README](README.md) | [Katkı Rehberi](CONTRIBUTING.md) | [Güvenlik Politikası](SECURITY.md) | [Ürün Sitesi](https://emirhanoks.github.io/vuln-scout-skill/) |
+| [Türkçe README](README.tr.md) | [PR Şablonu](.github/PULL_REQUEST_TEMPLATE.md) | [Değişiklik Günlüğü](CHANGELOG.md) | [Skill Rehberi](skills/vuln-scout/SKILL.md) |
+| [MIT Lisansı](LICENSE) | [Code Owners](.github/CODEOWNERS) | [QA & Self-Audit CI](.github/workflows/ci.yml) | [Eklenti Bildirimi](.claude-plugin/plugin.json) |

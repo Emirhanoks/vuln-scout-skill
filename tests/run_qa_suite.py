@@ -452,9 +452,13 @@ def test_scenario_12_brand_consistency_and_corporate_ui(tmp_root: Path) -> None:
         REPO_ROOT / "README.tr.md",
         REPO_ROOT / "CONTRIBUTING.md",
         REPO_ROOT / "SECURITY.md",
+        REPO_ROOT / "docs" / "index.html",
         REPO_ROOT / ".claude-plugin" / "plugin.json",
         REPO_ROOT / ".claude-plugin" / "marketplace.json",
+        REPO_ROOT / ".github" / "PULL_REQUEST_TEMPLATE.md",
         SKILL_DIR / "SKILL.md",
+        *(REPO_ROOT / ".github" / "workflows").glob("*.yml"),
+        *(REPO_ROOT / ".github" / "ISSUE_TEMPLATE").glob("*.yml"),
         *(REPO_ROOT / "assets").glob("*.svg"),
         *(SKILL_DIR / "scripts").glob("*.py"),
     ]

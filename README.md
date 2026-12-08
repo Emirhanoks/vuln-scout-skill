@@ -1,12 +1,16 @@
 <div align="center">
 
-![Vuln Scout Enterprise Hero Banner](assets/hero-banner.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-banner.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/hero-banner-light.svg" />
+  <img alt="Vuln Scout Enterprise Hero Banner" src="assets/hero-banner.svg" />
+</picture>
 
 # `vuln-scout` — Enterprise Deterministic SAST, Taint & Quality Gate Skill
 
 **English** | **[Türkçe (README.tr.md)](README.tr.md)**
 
-[Overview](#executive-overview) · [Architecture](#architecture) · [Benchmarks](#large-scale-benchmarks) · [Installation](#installation) · [CI & SARIF](#standalone-cli-sarif-export--github-actions-ci) · [Security](SECURITY.md)
+[Overview](#executive-overview) · [Architecture](#architecture) · [Benchmarks](#large-scale-benchmarks) · [Installation](#installation) · [CI & SARIF](#standalone-cli-sarif-export--github-actions-ci) · [Product Site](https://emirhanoks.github.io/vuln-scout-skill/) · [Security](SECURITY.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-059669?style=flat-square)](LICENSE)
 [![Release](https://img.shields.io/badge/Release-v4.0.0-2563eb?style=flat-square)](CHANGELOG.md)
@@ -18,6 +22,13 @@
 *An enterprise-grade, zero-dependency, linear-time `O(N)` static analysis and security audit skill for AI coding agents — uniting multi-language SAST, intra-procedural taint tracking, Tarjan SCC circular-dependency detection, workspace hygiene filtering, OASIS SARIF 2.1.0 export, an air-gapped corporate HTML executive dashboard, and a 3-tier ROI improvement roadmap.*
 
 </div>
+
+| Throughput | Runtime Dependencies | Verification Spec | Compliance Output |
+| :--- | :--- | :--- | :--- |
+| **~40,000 LOC/s** (`O(N)` streaming) | **Zero `pip install`** (Python 3.8+ stdlib) | **4-Gate `fp-check`** + disk `file:line` guard | **OASIS SARIF 2.1.0** + Dark/Light HTML |
+
+> [!IMPORTANT]
+> **Read-Only Safety by Default & Zero Hallucinations:** Every `vuln-scout` scan operates strictly read-only unless `--fix` is explicitly approved. Before presentation or SARIF export, [`validate_and_export.py`](skills/vuln-scout/scripts/validate_and_export.py) verifies every active finding against real disk paths and exact line bounds, automatically recalculating SQALE metrics via `--sync-summary`.
 
 ---
 
@@ -49,9 +60,17 @@ Prompt-only AI code reviews hallucinate line numbers, miss authorization/data-fl
 
 ## Visual Overview
 
-![Vuln Scout 6-Stage Audit Pipeline](assets/pipeline-architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-architecture.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/pipeline-architecture-light.svg" />
+  <img alt="Vuln Scout 6-Stage Audit Pipeline" src="assets/pipeline-architecture.svg" />
+</picture>
 
-![Vuln Scout Executive HTML Dashboard Preview](assets/dashboard-preview.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-preview.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/dashboard-preview-light.svg" />
+  <img alt="Vuln Scout Executive HTML Dashboard Preview" src="assets/dashboard-preview.svg" />
+</picture>
 
 ---
 
@@ -86,9 +105,10 @@ Measured using Python 3.13 standard library only (`--exclude` optional; workspac
 | **[pallets/flask](https://github.com/pallets/flask)** | **231** | **27,184** | **0.66 s** | Detected `flask/__init__.py <-> app.py` cycle & complexity hotspots |
 | **[expressjs/express](https://github.com/expressjs/express)** | **216** | **20,666** | **0.36 s** | `PASSED` Quality Gate (`A/A/A/A`), zero false positives |
 
----
+<details>
+<summary><strong>Sample CLI Output & Full Rule Catalog Coverage</strong></summary>
 
-## Sample CLI Output
+### Sample CLI Output
 
 ```text
 # Vuln Scout Deterministic Scan — enterprise-platform
@@ -108,9 +128,7 @@ Top Findings
 - [MAJOR] BUG-NODE-URL-PATHNAME (CWE-73) tests/unit/audit-labels.test.mjs:7 — new URL(..., import.meta.url).pathname breaks on Windows
 ```
 
----
-
-## Rule Catalog Coverage
+### Rule Catalog Coverage
 
 | Domain | Rule IDs & Detections |
 | :--- | :--- |
@@ -120,6 +138,8 @@ Top Findings
 | **AI/LLM, Infra & Mobile** | `SEC-LLM-PROMPT-INJ`, `SEC-LLM-UNSAFE-EXEC`, `CI-GHA-INJECTION`, `CI-GHA-PR-TARGET`, `INFRA-DOCKER-LATEST`, `INFRA-DOCKER-ROOT`, `INFRA-DOCKER-CHMOD777`, `SEC-ANDROID-CLEARTEXT`, `SEC-ANDROID-DEBUGGABLE` |
 | **Bugs & Cross-Platform** | `BUG-EMPTY-CATCH`, `PY-BARE-EXCEPT`, `PY-SWALLOW-ERR`, `PY-MUTABLE-DEFAULT`, `PY-DUP-KEY`, `PY-IS-LITERAL`, `BUG-NPM-TSC-SCRIPT`, `BUG-NODE-URL-PATHNAME`, `PERF-LOOP-AWAIT-DB`, `PERF-PY-LOOP-IO` |
 | **Dead Code, Debt & Hygiene** | `DEAD-UNUSED-EXPORT`, `DEAD-ORPHAN-FILE`, `DEAD-UNUSED-DEP`, `DEAD-PY-IMPORT`, `DEAD-PY-PRIVATE-FUNC`, `PY-UNREACHABLE`, `DEAD-COMMENT-BLOCK`, `ARCH-CIRCULAR-DEP`, `SMELL-GOD-FILE`, `SMELL-COGNITIVE-HIGH`, `HYGIENE-NESTED-DUP-DIR`, `HYGIENE-LARGE-ARCHIVE` |
+
+</details>
 
 ---
 
@@ -211,14 +231,25 @@ vuln-scout-skill/
 ├── .claude-plugin/
 │   ├── marketplace.json               # Marketplace plugin index (v4.0.0)
 │   └── plugin.json                    # Plugin manifest (v4.0.0)
-├── .github/workflows/ci.yml           # Python 3.11 / 3.12 / 3.13 QA & Self-Audit CI
+├── .github/
+│   ├── CODEOWNERS                     # Repository review ownership
+│   ├── ISSUE_TEMPLATE/                # Bug report & rule request YAML forms
+│   ├── PULL_REQUEST_TEMPLATE.md       # Corporate PR verification checklist
+│   └── workflows/
+│       ├── ci.yml                     # Python 3.11 / 3.12 / 3.13 QA & Self-Audit CI
+│       └── pages.yml                  # GitHub Pages corporate landing deployment
 ├── assets/
-│   ├── dashboard-preview.svg          # Vector UI preview of HTML dashboard
-│   ├── hero-banner.svg                # Corporate hero visual banner
-│   ├── pipeline-architecture.svg      # 6-stage pipeline architecture diagram
+│   ├── dashboard-preview.svg          # Dark-mode dashboard preview SVG
+│   ├── dashboard-preview-light.svg    # Light-mode dashboard preview SVG
+│   ├── hero-banner.svg                # Dark-mode corporate hero banner
+│   ├── hero-banner-light.svg          # Light-mode corporate hero banner
+│   ├── pipeline-architecture.svg      # Dark-mode 6-stage pipeline diagram
+│   ├── pipeline-architecture-light.svg# Light-mode 6-stage pipeline diagram
 │   └── social-preview.png             # 1280x640 GitHub Social Preview graphic
 ├── dist/
 │   └── vuln-scout.zip                 # POSIX-compliant archive for Claude.ai / Desktop
+├── docs/
+│   └── index.html                     # Self-contained corporate GitHub Pages site
 ├── skills/vuln-scout/
 │   ├── SKILL.md                       # 6-stage runbook & engineering discipline guardrails
 │   ├── references/
@@ -253,14 +284,16 @@ vuln-scout-skill/
 
 ## Verification & Self-Audit
 
-Run the complete 12-scenario QA suite (FinTech SAST, Python FastAPI AST, Polyglot Go/Java/C#/PHP, Golden Clean Baseline, Adversarial ReDoS/XSS/SARIF Hallucination Guard, Self-Audit & Packaging Parity, Taint/Cycles/Barrels, 500-file Scale Throughput, Real-World Monorepo Regression Suite, and Brand Consistency & Corporate Dashboard Checks):
+Run the complete 12-scenario QA suite (FinTech SAST, Python FastAPI AST, Polyglot Go/Java/C#/PHP, Golden Clean Baseline, Adversarial ReDoS/XSS/SARIF Hallucination Guard, Self-Audit & Packaging Parity, Taint/Cycles/Barrels, 500-file Scale Throughput, Real-World Monorepo Regression Suite, and Brand Consistency & Corporate UI Checks):
 
 ```bash
 python -B tests/run_qa_suite.py
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CHANGELOG.md](CHANGELOG.md) for engineering thresholds, security posture, and release notes.
+---
 
-## License
-
-Released under the [MIT License](LICENSE).
+| Documentation | Governance | Releases & Security | Ecosystem |
+| :--- | :--- | :--- | :--- |
+| [English README](README.md) | [Contributing Guide](CONTRIBUTING.md) | [Security Policy](SECURITY.md) | [Product Site](https://emirhanoks.github.io/vuln-scout-skill/) |
+| [Türkçe README](README.tr.md) | [PR Template](.github/PULL_REQUEST_TEMPLATE.md) | [Changelog](CHANGELOG.md) | [Skill Runbook](skills/vuln-scout/SKILL.md) |
+| [MIT License](LICENSE) | [Code Owners](.github/CODEOWNERS) | [QA & Self-Audit CI](.github/workflows/ci.yml) | [Plugin Manifest](.claude-plugin/plugin.json) |

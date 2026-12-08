@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability Disclosure
+    url: https://github.com/Emirhanoks/vuln-scout-skill/security/advisories/new
+    about: Report security vulnerabilities in vuln-scout privately via GitHub Security Advisories
+  - name: Documentation & CLI Reference
+    url: https://github.com/Emirhanoks/vuln-scout-skill#readme
+    about: Read installation instructions, flags, and SARIF CI examples

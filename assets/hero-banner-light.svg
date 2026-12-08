@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="Vuln Scout corporate hero banner light theme">
+  <defs>
+    <linearGradient id="bgGradL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="55%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#f1f5f9" />
+    </linearGradient>
+    <radialGradient id="glowCobaltL" cx="18%" cy="40%" r="45%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowEmeraldL" cx="85%" cy="35%" r="36%">
+      <stop offset="0%" stop-color="#059669" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#059669" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accentLineL" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0" />
+      <stop offset="50%" stop-color="#1d4ed8" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#059669" stop-opacity="0" />
+    </linearGradient>
+    <pattern id="gridL" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-opacity="0.16" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="360" rx="16" fill="url(#bgGradL)" />
+  <rect width="1280" height="360" rx="16" fill="url(#gridL)" />
+  <rect width="1280" height="360" rx="16" fill="url(#glowCobaltL)" />
+  <rect width="1280" height="360" rx="16" fill="url(#glowEmeraldL)" />
+  <rect x="0.5" y="0.5" width="1279" height="359" rx="15.5" fill="none" stroke="#cbd5e1" />
+  <rect x="160" y="1" width="960" height="2.5" fill="url(#accentLineL)" />
+
+  <!-- Shield + Radar Mark -->
+  <g transform="translate(64, 96)">
+    <rect x="0" y="0" width="104" height="104" rx="22" fill="#ffffff" stroke="#1d4ed8" stroke-opacity="0.35" stroke-width="1.5" />
+    <path d="M52 18 L24 30 V54 C24 72 36 86 52 91 C68 86 80 72 80 54 V30 Z" fill="#1d4ed8" fill-opacity="0.09" stroke="#1d4ed8" stroke-width="2.4" stroke-linejoin="round" />
+    <circle cx="52" cy="54" r="14" fill="none" stroke="#059669" stroke-opacity="0.45" stroke-width="1.6" />
+    <polyline points="42 54 49 61 65 45" fill="none" stroke="#059669" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Left Typography Block -->
+  <text x="196" y="114" font-family="IBM Plex Sans, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="2.2" fill="#1d4ed8">
+    ENTERPRISE CODE SECURITY &amp; QUALITY INTELLIGENCE &#183; V4.0.0
+  </text>
+  <text x="194" y="168" font-family="IBM Plex Sans, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="52" font-weight="800" letter-spacing="-1.2" fill="#0f172a">
+    Vuln Scout
+  </text>
+  <rect x="488" y="132" width="234" height="30" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
+  <text x="502" y="152" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#334155">
+    Emirhanoks/vuln-scout-skill
+  </text>
+  <text x="196" y="204" font-family="IBM Plex Sans, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="17" font-weight="400" fill="#475569">
+    Linear-time O(N) SAST, intra-procedural taint tracking,
+  </text>
+  <text x="196" y="228" font-family="IBM Plex Sans, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="17" font-weight="400" fill="#475569">
+    Tarjan SCC cycles, workspace hygiene &amp; OASIS SARIF 2.1.0
+  </text>
+
+  <!-- Bottom Compatibility Strip -->
+  <g transform="translate(196, 258)" font-family="JetBrains Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="600">
+    <rect x="0" y="0" width="136" height="32" rx="16" fill="#ffffff" stroke="#cbd5e1" />
+    <circle cx="16" cy="16" r="3.5" fill="#1d4ed8" />
+    <text x="28" y="20" fill="#0f172a">4-Gate FP Check</text>
+
+    <rect x="148" y="0" width="144" height="32" rx="16" fill="#ffffff" stroke="#cbd5e1" />
+    <circle cx="164" cy="16" r="3.5" fill="#059669" />
+    <text x="176" y="20" fill="#0f172a">Tarjan SCC Graph</text>
+
+    <rect x="304" y="0" width="152" height="32" rx="16" fill="#ffffff" stroke="#cbd5e1" />
+    <circle cx="320" cy="16" r="3.5" fill="#0284c7" />
+    <text x="332" y="20" fill="#0f172a">Air-Gapped Report</text>
+
+    <rect x="468" y="0" width="160" height="32" rx="16" fill="#ffffff" stroke="#cbd5e1" />
+    <circle cx="484" cy="16" r="3.5" fill="#d97706" />
+    <text x="496" y="20" fill="#0f172a">Multi-Agent Skill</text>
+  </g>
+
+  <!-- Right 2x2 Executive Telemetry Panel -->
+  <g transform="translate(876, 66)" font-family="IBM Plex Sans, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <rect x="0" y="0" width="340" height="228" rx="14" fill="#ffffff" stroke="#cbd5e1" />
+    <text x="20" y="30" font-size="11" font-weight="700" letter-spacing="1.4" fill="#475569">ENGINE TELEMETRY</text>
+
+    <rect x="20" y="48" width="144" height="74" rx="10" fill="#f8fafc" stroke="#e2e8f0" />
+    <text x="34" y="72" font-size="11" font-weight="600" fill="#475569">THROUGHPUT</text>
+    <text x="34" y="102" font-size="22" font-weight="800" fill="#0f172a">40k LOC/s</text>
+
+    <rect x="176" y="48" width="144" height="74" rx="10" fill="#f8fafc" stroke="#e2e8f0" />
+    <text x="190" y="72" font-size="11" font-weight="600" fill="#475569">RUNTIME DEPS</text>
+    <text x="190" y="102" font-size="22" font-weight="800" fill="#059669">Zero pip</text>
+
+    <rect x="20" y="134" width="144" height="74" rx="10" fill="#f8fafc" stroke="#e2e8f0" />
+    <text x="34" y="158" font-size="11" font-weight="600" fill="#475569">EXPORT SPEC</text>
+    <text x="34" y="188" font-size="20" font-weight="800" fill="#1d4ed8">SARIF 2.1.0</text>
+
+    <rect x="176" y="134" width="144" height="74" rx="10" fill="#f8fafc" stroke="#e2e8f0" />
+    <text x="190" y="158" font-size="11" font-weight="600" fill="#475569">SELF-AUDIT</text>
+    <text x="190" y="188" font-size="20" font-weight="800" fill="#059669">12/12 PASS</text>
+  </g>
+</svg>
