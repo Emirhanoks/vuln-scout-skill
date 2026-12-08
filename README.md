@@ -26,6 +26,14 @@ No server, no Docker, no `pip install`. Every finding is checked against a real 
 
 ---
 
+<p align="center">
+  <img src="assets/demo.gif" width="860" alt="Demo: Vuln Scout scans a small Flask app, verifies every finding against its file and line, and opens the HTML report" />
+  <br />
+  <sub>Real output on a small Flask app with planted bugs: scan, verify every <code>file:line</code>, open the report.</sub>
+</p>
+
+---
+
 ## Quick start
 
 ```bash

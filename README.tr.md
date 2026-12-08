@@ -26,6 +26,14 @@ Sunucu yok, Docker yok, `pip install` yok. Her bulgu size gösterilmeden önce g
 
 ---
 
+<p align="center">
+  <img src="assets/demo.gif" width="860" alt="Demo: Vuln Scout küçük bir Flask uygulamasını tarıyor, her bulguyu dosya ve satırında doğruluyor ve HTML raporu açıyor" />
+  <br />
+  <sub>Açıkları bilerek eklenmiş küçük bir Flask uygulamasında gerçek çıktı: tara, her <code>dosya:satır</code>ı doğrula, raporu aç.</sub>
+</p>
+
+---
+
 ## Hızlı başlangıç
 
 ```bash
