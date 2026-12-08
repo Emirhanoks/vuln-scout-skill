@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a self-contained, air-gapped SonarQube-style HTML executive dashboard."""
+"""Generate a self-contained, air-gapped Vuln Scout HTML executive dashboard."""
 
 from __future__ import annotations
 
@@ -27,9 +27,9 @@ def render_dashboard(data: Dict[str, Any], title: str) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate interactive Sonar Audit HTML dashboard")
+    parser = argparse.ArgumentParser(description="Generate interactive Vuln Scout HTML executive dashboard")
     parser.add_argument("--input", required=True, help="Path to audit JSON file")
-    parser.add_argument("--output", default="SONAR_AUDIT_DASHBOARD.html", help="Output HTML file path")
+    parser.add_argument("--output", default="VULN_SCOUT_DASHBOARD.html", help="Output HTML file path")
     parser.add_argument("--title", default="", help="Custom report title")
     args = parser.parse_args()
 
@@ -39,7 +39,7 @@ def main() -> int:
         return 1
 
     data = json.loads(in_path.read_text(encoding="utf-8"))
-    title = args.title or f"Sonar Audit — {data.get('project_name', 'Project')}"
+    title = args.title or f"Vuln Scout Executive Report — {data.get('project_name', 'Project')}"
     out_html = render_dashboard(data, title)
     Path(args.output).write_text(out_html, encoding="utf-8")
     print(f"Dashboard written to {args.output}")

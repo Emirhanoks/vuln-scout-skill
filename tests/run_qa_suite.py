@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""11-Scenario QA, Taint, Tarjan SCC, Scale, HR Regressions, SARIF & Self-Audit Suite for sonar-audit."""
+"""12-Scenario QA, Taint, Tarjan SCC, Scale, Regressions, SARIF, Corporate UI & Self-Audit Suite for vuln-scout."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ from pathlib import Path
 from typing import Any, Dict
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SKILL_DIR = REPO_ROOT / "skills" / "sonar-audit"
-SCANNER = str(SKILL_DIR / "scripts" / "sonar_scanner.py")
+SKILL_DIR = REPO_ROOT / "skills" / "vuln-scout"
+SCANNER = str(SKILL_DIR / "scripts" / "vuln_scout_scanner.py")
 VALIDATOR = str(SKILL_DIR / "scripts" / "validate_and_export.py")
 DASHBOARD = str(SKILL_DIR / "scripts" / "generate_dashboard.py")
 
@@ -236,8 +236,8 @@ def test_scenario_5_and_6_adversarial_sarif(tmp_root: Path) -> None:
         {"rule_id": "SEM-FP", "severity": "BLOCKER", "category": "SECURITY", "file": "ghost.py", "line": 99, "verdict": "rejected_fp", "message": "Disproved FP", "remediation": "Ignore"},
     ]
     valid_json = tmp_root / "s5_valid.json"
-    sarif_out = tmp_root / "SONAR_AUDIT.sarif"
-    html_out = tmp_root / "SONAR_AUDIT_DASHBOARD.html"
+    sarif_out = tmp_root / "VULN_SCOUT.sarif"
+    html_out = tmp_root / "VULN_SCOUT_DASHBOARD.html"
     valid_json.write_text(json.dumps(r5, ensure_ascii=False), encoding="utf-8")
 
     rv = subprocess.run([sys.executable, "-B", VALIDATOR, "--input", str(valid_json), "--repo-root", str(s5), "--sarif-out", str(sarif_out)], capture_output=True, text=True, check=False)
@@ -277,16 +277,16 @@ def test_scenario_7_and_8_self_audit_and_packaging(tmp_root: Path) -> None:
     for ref_rel in re.findall(r"(?:scripts|references)/[A-Za-z0-9_.-]+", txt):
         assert (SKILL_DIR / ref_rel).exists(), f"Missing ref: {ref_rel}"
 
-    zip_path = REPO_ROOT / "dist" / "sonar-audit.zip"
+    zip_path = REPO_ROOT / "dist" / "vuln-scout.zip"
     with zipfile.ZipFile(zip_path, "r") as zf:
         znames = sorted(zf.namelist())
-    assert "sonar-audit/SKILL.md" in znames and all(n.startswith("sonar-audit/") and "\\" not in n and "__pycache__" not in n for n in znames)
+    assert "vuln-scout/SKILL.md" in znames and all(n.startswith("vuln-scout/") and "\\" not in n and "__pycache__" not in n for n in znames)
 
-    global_skill = Path(os.environ.get("USERPROFILE", "")) / ".claude" / "skills" / "sonar-audit"
+    global_skill = Path(os.environ.get("USERPROFILE", "")) / ".claude" / "skills" / "vuln-scout"
     if global_skill.is_dir():
         repo_files = sorted(p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
         glob_files = sorted(p.relative_to(global_skill).as_posix() for p in global_skill.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
-        assert repo_files == glob_files, "Mismatch between repo skills/sonar-audit and ~/.claude/skills/sonar-audit"
+        assert repo_files == glob_files, "Mismatch between repo skills/vuln-scout and ~/.claude/skills/vuln-scout"
     print("SCENARIO 7 & 8 PASS: Self-Audit 0 findings (A/A/A/A PASSED), ZIP & Parity OK")
 
 
@@ -400,8 +400,8 @@ def _write_s11_hr_files(s11: Path) -> None:
     )
 
 
-def test_scenario_11_realworld_hr_regressions(tmp_root: Path) -> None:
-    """Scenario 11: Real-World Regressions & Hygiene Guards Exposed by HR Monorepo Audit."""
+def test_scenario_11_realworld_monorepo_regressions(tmp_root: Path) -> None:
+    """Scenario 11: Real-World Regressions & Hygiene Guards for Multi-Platform Monorepos."""
     s11 = tmp_root / "hr_demo"
     for sub in ("_gizli", "_sync", "hr_demo/src", "src", "mobile/android/res/xml", "tests/unit"):
         (s11 / sub).mkdir(parents=True)
@@ -440,7 +440,37 @@ def test_scenario_11_realworld_hr_regressions(tmp_root: Path) -> None:
     synced = json.loads(s11_json.read_text(encoding="utf-8"))
     assert synced["summary"]["false_positives_filtered"] == 1
     assert synced["summary"]["total_findings"] == len(findings)  # -1 FP + 1 semantic
-    print("SCENARIO 11 PASS: Zero HR FPs, hygiene auto-exclude, Android/tsc/URL/node regressions & --sync-summary OK")
+    print("SCENARIO 11 PASS: Zero monorepo FPs, hygiene auto-exclude, Android/tsc/URL/node regressions & --sync-summary OK")
+
+
+def test_scenario_12_brand_consistency_and_corporate_ui(tmp_root: Path) -> None:
+    """Scenario 12: Brand Unification, Zero Emojis, SARIF v4.0.0 & Corporate Dashboard Integrity."""
+    legacy_pat = re.compile(r"sonar-audit|sonar_scanner|SONAR_AUDIT_|ikportal", re.IGNORECASE)
+    emoji_pat = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+    checked_paths = [
+        REPO_ROOT / "README.md",
+        REPO_ROOT / "README.tr.md",
+        REPO_ROOT / "CONTRIBUTING.md",
+        REPO_ROOT / "SECURITY.md",
+        REPO_ROOT / ".claude-plugin" / "plugin.json",
+        REPO_ROOT / ".claude-plugin" / "marketplace.json",
+        SKILL_DIR / "SKILL.md",
+        *(REPO_ROOT / "assets").glob("*.svg"),
+        *(SKILL_DIR / "scripts").glob("*.py"),
+    ]
+    for path in checked_paths:
+        text = path.read_text(encoding="utf-8")
+        assert not legacy_pat.search(text), f"Legacy naming drift found in {path.relative_to(REPO_ROOT)}"
+        assert not emoji_pat.search(text), f"Emoji character found in {path.relative_to(REPO_ROOT)}"
+
+    sarif = json.loads((tmp_root / "VULN_SCOUT.sarif").read_text(encoding="utf-8"))
+    driver = sarif["runs"][0]["tool"]["driver"]
+    assert driver["name"] == "vuln-scout" and driver["version"] == "4.0.0"
+
+    html_text = (tmp_root / "VULN_SCOUT_DASHBOARD.html").read_text(encoding="utf-8")
+    for marker in ('data-theme="dark"', "themeToggleBtn", "exportCsvBtn", "printPdfBtn", "prefers-reduced-motion", "@media print", "topbar"):
+        assert marker in html_text, f"Corporate dashboard missing marker: {marker}"
+    print("SCENARIO 12 PASS: Brand consistency, zero emojis, SARIF v4.0.0 & corporate UI verified")
 
 
 def _force_rmtree(path: Path) -> None:
@@ -458,7 +488,7 @@ def _force_rmtree(path: Path) -> None:
 
 
 def main() -> int:
-    tmp_root = Path(tempfile.gettempdir()) / "sonar_qa_v3"
+    tmp_root = Path(tempfile.gettempdir()) / "vuln_scout_qa_v4"
     _force_rmtree(tmp_root)
     tmp_root.mkdir(parents=True)
     try:
@@ -470,8 +500,9 @@ def main() -> int:
         test_scenario_7_and_8_self_audit_and_packaging(tmp_root)
         test_scenario_9_taint_cycles_barrels_baseline(tmp_root)
         test_scenario_10_scale_throughput(tmp_root)
-        test_scenario_11_realworld_hr_regressions(tmp_root)
-        print("ALL 11 QA SCENARIOS PASSED 100%!")
+        test_scenario_11_realworld_monorepo_regressions(tmp_root)
+        test_scenario_12_brand_consistency_and_corporate_ui(tmp_root)
+        print("ALL 12 QA SCENARIOS PASSED 100%!")
     finally:
         _force_rmtree(tmp_root)
     return 0

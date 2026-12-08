@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared constants, exemption tables, and finding helpers for sonar-audit."""
+"""Shared constants, exemption tables, and finding helpers for vuln-scout."""
 
 from __future__ import annotations
 

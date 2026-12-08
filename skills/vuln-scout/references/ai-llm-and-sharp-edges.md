@@ -27,7 +27,7 @@ Look specifically for APIs and defaults that quietly fail open under misconfigur
 
 ## 3. The 4-Gate Refuter Protocol (`fp-check` + Verdict Taxonomy)
 
-Before finalizing any `CRITICAL` / `BLOCKER` finding (whether from `sonar_scanner.py` or semantic review), play the **Refuter**: try to *disprove* exploitability.
+Before finalizing any `CRITICAL` / `BLOCKER` finding (whether from `vuln_scout_scanner.py` or semantic review), play the **Refuter**: try to *disprove* exploitability.
 
 1. **Gate 1 — Reachability:** Is the vulnerable code reachable from any external entrypoint, CLI, job, or test-exempt runtime path?
 2. **Gate 2 — Attacker Control:** Can an untrusted caller actually influence the tainted variable, or is it a constant/server-derived value?

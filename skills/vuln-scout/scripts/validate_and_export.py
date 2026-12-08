@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from sonar_scanner import compute_grades_and_gate
+from vuln_scout_scanner import compute_grades_and_gate
 
 VALID_SEVERITIES = {"BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO"}
 VALID_CATEGORIES = {"SECURITY", "BUG", "DEAD_CODE", "CODE_SMELL"}
@@ -163,7 +163,7 @@ def build_sarif(data: Dict[str, Any]) -> Dict[str, Any]:
                 }
             }],
             "properties": {
-                "sonarSeverity": f["severity"],
+                "severityTier": f["severity"],
                 "category": f["category"],
                 "verdict": _infer_verdict(f),
             },
@@ -175,8 +175,8 @@ def build_sarif(data: Dict[str, Any]) -> Dict[str, Any]:
         "runs": [{
             "tool": {
                 "driver": {
-                    "name": "sonar-audit",
-                    "version": "3.2.0",
+                    "name": "vuln-scout",
+                    "version": "4.0.0",
                     "informationUri": "https://github.com/Emirhanoks/vuln-scout-skill",
                     "rules": list(rules_map.values()),
                 }
@@ -187,7 +187,7 @@ def build_sarif(data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Validate sonar-audit JSON and export OASIS SARIF 2.1.0")
+    parser = argparse.ArgumentParser(description="Validate vuln-scout JSON and export OASIS SARIF 2.1.0")
     parser.add_argument("--input", required=True, help="Path to audit JSON file")
     parser.add_argument("--repo-root", help="Optional repository root to verify every file:line claim")
     parser.add_argument("--sarif-out", help="Optional path to write SARIF 2.1.0 output")

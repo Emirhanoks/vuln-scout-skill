@@ -6,7 +6,7 @@ __pycache__/
 .ruff_cache/
 .DS_Store
 Thumbs.db
-SONAR_AUDIT_REPORT.md
-SONAR_AUDIT_DASHBOARD.html
-SONAR_AUDIT.sarif
+VULN_SCOUT_REPORT.md
+VULN_SCOUT_DASHBOARD.html
+VULN_SCOUT.sarif
 *.tmp

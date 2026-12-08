@@ -1,82 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="6-stage audit pipeline diagram">
-  <rect width="1200" height="300" rx="14" fill="#070b14" stroke="#ffffff" stroke-opacity="0.09" />
-  <text x="36" y="42" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Inter, sans-serif" font-size="13" font-weight="700" letter-spacing="1.8" fill="#34d399">
-    6-STAGE DETERMINISTIC + AGENTIC VERIFICATION PIPELINE
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Vuln Scout 6-stage verification pipeline diagram">
+  <rect width="1200" height="320" rx="14" fill="#090d16" stroke="#94a3b8" stroke-opacity="0.18" />
+  <rect x="0" y="0" width="1200" height="52" rx="14" fill="#0f172a" />
+  <text x="32" y="32" font-family="IBM Plex Sans, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.8" fill="#60a5fa">
+    VULN SCOUT &#183; 6-STAGE DETERMINISTIC + AGENTIC VERIFICATION PIPELINE
+  </text>
+  <text x="964" y="32" font-family="JetBrains Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" fill="#94a3b8">
+    READ-ONLY BY DEFAULT
   </text>
 
-  <!-- Stage Cards Row -->
-  <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Inter, sans-serif">
-    <!-- 1 -->
-    <rect x="36" y="72" width="172" height="156" rx="12" fill="#0f172a" stroke="#10b981" stroke-opacity="0.45" />
-    <text x="52" y="100" font-size="11" font-weight="700" letter-spacing="1.2" fill="#34d399">STAGE 01</text>
-    <text x="52" y="126" font-size="15" font-weight="700" fill="#f8fafc">O(N) Scan &amp;</text>
-    <text x="52" y="146" font-size="15" font-weight="700" fill="#f8fafc">Hygiene</text>
-    <text x="52" y="176" font-size="12" fill="#94a3b8">AST, Taint, Secrets</text>
-    <text x="52" y="194" font-size="12" fill="#94a3b8">CPD &amp; Ledger</text>
-    <text x="52" y="212" font-size="11" fill="#38bdf8">sonar_scanner.py</text>
+  <g font-family="IBM Plex Sans, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <!-- Stage 1 -->
+    <rect x="32" y="76" width="166" height="176" rx="12" fill="#0f172a" stroke="#3b82f6" stroke-opacity="0.45" />
+    <rect x="32" y="76" width="166" height="4" rx="2" fill="#3b82f6" />
+    <text x="48" y="106" font-size="11" font-weight="700" letter-spacing="1.2" fill="#60a5fa">STAGE 01</text>
+    <text x="48" y="132" font-size="15" font-weight="700" fill="#f8fafc">O(N) Scan &amp;</text>
+    <text x="48" y="152" font-size="15" font-weight="700" fill="#f8fafc">Hygiene</text>
+    <text x="48" y="182" font-size="12" fill="#94a3b8">AST, Taint, Secrets</text>
+    <text x="48" y="200" font-size="12" fill="#94a3b8">CPD &amp; Ledger</text>
+    <text x="48" y="232" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#60a5fa">vuln_scout_scanner.py</text>
 
-    <path d="M214 150 H228" stroke="#38bdf8" stroke-width="2" />
-    <polygon points="228,145 236,150 228,155" fill="#38bdf8" />
+    <path d="M204 164 H216" stroke="#3b82f6" stroke-width="2" />
+    <polygon points="216,159 224,164 216,169" fill="#3b82f6" />
 
-    <!-- 2 -->
-    <rect x="238" y="72" width="172" height="156" rx="12" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.12" />
-    <text x="254" y="100" font-size="11" font-weight="700" letter-spacing="1.2" fill="#38bdf8">STAGE 02</text>
-    <text x="254" y="126" font-size="15" font-weight="700" fill="#f8fafc">Live Tests &amp;</text>
-    <text x="254" y="146" font-size="15" font-weight="700" fill="#f8fafc">Supply Chain</text>
-    <text x="254" y="176" font-size="12" fill="#94a3b8">pytest / vitest / tsc</text>
-    <text x="254" y="194" font-size="12" fill="#94a3b8">npm / pip-audit</text>
-    <text x="254" y="212" font-size="11" fill="#94a3b8">Read-only verification</text>
+    <!-- Stage 2 -->
+    <rect x="226" y="76" width="166" height="176" rx="12" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.18" />
+    <rect x="226" y="76" width="166" height="4" rx="2" fill="#60a5fa" />
+    <text x="242" y="106" font-size="11" font-weight="700" letter-spacing="1.2" fill="#60a5fa">STAGE 02</text>
+    <text x="242" y="132" font-size="15" font-weight="700" fill="#f8fafc">Live Tests &amp;</text>
+    <text x="242" y="152" font-size="15" font-weight="700" fill="#f8fafc">Supply Chain</text>
+    <text x="242" y="182" font-size="12" fill="#94a3b8">pytest / vitest / tsc</text>
+    <text x="242" y="200" font-size="12" fill="#94a3b8">npm / pip-audit</text>
+    <text x="242" y="232" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">Fresh verification</text>
 
-    <path d="M416 150 H430" stroke="#38bdf8" stroke-width="2" />
-    <polygon points="430,145 438,150 430,155" fill="#38bdf8" />
+    <path d="M398 164 H410" stroke="#3b82f6" stroke-width="2" />
+    <polygon points="410,159 418,164 410,169" fill="#3b82f6" />
 
-    <!-- 3 -->
-    <rect x="440" y="72" width="172" height="156" rx="12" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.12" />
-    <text x="456" y="100" font-size="11" font-weight="700" letter-spacing="1.2" fill="#f59e0b">STAGE 03</text>
-    <text x="456" y="126" font-size="15" font-weight="700" fill="#f8fafc">Semantic &amp;</text>
-    <text x="456" y="146" font-size="15" font-weight="700" fill="#f8fafc">4-Gate FP Check</text>
-    <text x="456" y="176" font-size="12" fill="#94a3b8">IDOR, AuthZ, SSRF</text>
-    <text x="456" y="194" font-size="12" fill="#94a3b8">AI/LLM &amp; TOCTOU</text>
-    <text x="456" y="212" font-size="11" fill="#fbbf24">confirmed | rejected_fp</text>
+    <!-- Stage 3 -->
+    <rect x="420" y="76" width="166" height="176" rx="12" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.18" />
+    <rect x="420" y="76" width="166" height="4" rx="2" fill="#f59e0b" />
+    <text x="436" y="106" font-size="11" font-weight="700" letter-spacing="1.2" fill="#fbbf24">STAGE 03</text>
+    <text x="436" y="132" font-size="15" font-weight="700" fill="#f8fafc">Semantic &amp;</text>
+    <text x="436" y="152" font-size="15" font-weight="700" fill="#f8fafc">4-Gate FP Check</text>
+    <text x="436" y="182" font-size="12" fill="#94a3b8">IDOR, AuthZ, SSRF</text>
+    <text x="436" y="200" font-size="12" fill="#94a3b8">AI/LLM &amp; TOCTOU</text>
+    <text x="436" y="232" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#fbbf24">confirmed | rejected_fp</text>
 
-    <path d="M618 150 H632" stroke="#38bdf8" stroke-width="2" />
-    <polygon points="632,145 640,150 632,155" fill="#38bdf8" />
+    <path d="M592 164 H604" stroke="#3b82f6" stroke-width="2" />
+    <polygon points="604,159 612,164 604,169" fill="#3b82f6" />
 
-    <!-- 4 -->
-    <rect x="642" y="72" width="172" height="156" rx="12" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.12" />
-    <text x="658" y="100" font-size="11" font-weight="700" letter-spacing="1.2" fill="#38bdf8">STAGE 04</text>
-    <text x="658" y="126" font-size="15" font-weight="700" fill="#f8fafc">Dead Code &amp;</text>
-    <text x="658" y="146" font-size="15" font-weight="700" fill="#f8fafc">Barrel Graph</text>
-    <text x="658" y="176" font-size="12" fill="#94a3b8">Tarjan SCC cycles</text>
-    <text x="658" y="194" font-size="12" fill="#94a3b8">Framework exemptions</text>
-    <text x="658" y="212" font-size="11" fill="#94a3b8">scanner_graph_cpd.py</text>
+    <!-- Stage 4 -->
+    <rect x="614" y="76" width="166" height="176" rx="12" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.18" />
+    <rect x="614" y="76" width="166" height="4" rx="2" fill="#3b82f6" />
+    <text x="630" y="106" font-size="11" font-weight="700" letter-spacing="1.2" fill="#60a5fa">STAGE 04</text>
+    <text x="630" y="132" font-size="15" font-weight="700" fill="#f8fafc">Dead Code &amp;</text>
+    <text x="630" y="152" font-size="15" font-weight="700" fill="#f8fafc">Barrel Graph</text>
+    <text x="630" y="182" font-size="12" fill="#94a3b8">Tarjan SCC cycles</text>
+    <text x="630" y="200" font-size="12" fill="#94a3b8">Framework exemptions</text>
+    <text x="630" y="232" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">scanner_graph_cpd.py</text>
 
-    <path d="M820 150 H834" stroke="#38bdf8" stroke-width="2" />
-    <polygon points="834,145 842,150 834,155" fill="#38bdf8" />
+    <path d="M786 164 H798" stroke="#3b82f6" stroke-width="2" />
+    <polygon points="798,159 806,164 798,169" fill="#3b82f6" />
 
-    <!-- 5 -->
-    <rect x="844" y="72" width="152" height="156" rx="12" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.12" />
-    <text x="860" y="100" font-size="11" font-weight="700" letter-spacing="1.2" fill="#34d399">STAGE 05</text>
-    <text x="860" y="126" font-size="15" font-weight="700" fill="#f8fafc">3-Tier ROI</text>
-    <text x="860" y="146" font-size="15" font-weight="700" fill="#f8fafc">Roadmap</text>
-    <text x="860" y="176" font-size="12" fill="#94a3b8">Quick Wins</text>
-    <text x="860" y="194" font-size="12" fill="#94a3b8">Mid-Term &amp; Strat</text>
-    <text x="860" y="212" font-size="11" fill="#94a3b8">Impact vs Effort</text>
+    <!-- Stage 5 -->
+    <rect x="808" y="76" width="166" height="176" rx="12" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.18" />
+    <rect x="808" y="76" width="166" height="4" rx="2" fill="#10b981" />
+    <text x="824" y="106" font-size="11" font-weight="700" letter-spacing="1.2" fill="#34d399">STAGE 05</text>
+    <text x="824" y="132" font-size="15" font-weight="700" fill="#f8fafc">3-Tier ROI</text>
+    <text x="824" y="152" font-size="15" font-weight="700" fill="#f8fafc">Roadmap</text>
+    <text x="824" y="182" font-size="12" fill="#94a3b8">Quick Wins</text>
+    <text x="824" y="200" font-size="12" fill="#94a3b8">Mid-Term &amp; Strategic</text>
+    <text x="824" y="232" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">Impact vs. Effort</text>
 
-    <path d="M1002 150 H1016" stroke="#38bdf8" stroke-width="2" />
-    <polygon points="1016,145 1024,150 1016,155" fill="#38bdf8" />
+    <path d="M980 164 H992" stroke="#3b82f6" stroke-width="2" />
+    <polygon points="992,159 1000,164 992,169" fill="#3b82f6" />
 
-    <!-- 6 -->
-    <rect x="1026" y="72" width="138" height="156" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.45" />
-    <text x="1042" y="100" font-size="11" font-weight="700" letter-spacing="1.2" fill="#38bdf8">STAGE 06</text>
-    <text x="1042" y="126" font-size="15" font-weight="700" fill="#f8fafc">Gate, SARIF</text>
-    <text x="1042" y="146" font-size="15" font-weight="700" fill="#f8fafc">&amp; HTML UI</text>
-    <text x="1042" y="176" font-size="12" fill="#94a3b8">file:line verified</text>
-    <text x="1042" y="194" font-size="12" fill="#94a3b8">SARIF 2.1.0</text>
-    <text x="1042" y="212" font-size="11" fill="#34d399">--sync-summary</text>
+    <!-- Stage 6 -->
+    <rect x="1002" y="76" width="166" height="176" rx="12" fill="#0f172a" stroke="#10b981" stroke-opacity="0.45" />
+    <rect x="1002" y="76" width="166" height="4" rx="2" fill="#10b981" />
+    <text x="1018" y="106" font-size="11" font-weight="700" letter-spacing="1.2" fill="#34d399">STAGE 06</text>
+    <text x="1018" y="132" font-size="15" font-weight="700" fill="#f8fafc">Gate, SARIF &amp;</text>
+    <text x="1018" y="152" font-size="15" font-weight="700" fill="#f8fafc">Executive UI</text>
+    <text x="1018" y="182" font-size="12" fill="#94a3b8">file:line verified</text>
+    <text x="1018" y="200" font-size="12" fill="#94a3b8">SARIF 2.1.0 + HTML</text>
+    <text x="1018" y="232" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#34d399">--sync-summary</text>
   </g>
 
-  <text x="36" y="268" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12" fill="#64748b">
-    Zero external servers · Zero pip dependencies · Safe read-only analysis by default · Supports PR diffs (--git-base) &amp; regression baselines (--baseline)
+  <text x="32" y="290" font-family="JetBrains Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" fill="#94a3b8">
+    Zero external servers &#183; Zero pip dependencies &#183; Supports PR diffs (--git-base) &amp; regression baselines (--baseline)
   </text>
 </svg>

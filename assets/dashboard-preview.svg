@@ -1,111 +1,120 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" role="img" aria-label="sonar-audit HTML dashboard preview">
-  <rect width="1200" height="620" rx="14" fill="#070b14" stroke="#ffffff" stroke-opacity="0.1" />
-  <!-- Window chrome -->
-  <rect x="0" y="0" width="1200" height="40" rx="14" fill="#0b1222" />
-  <circle cx="24" cy="20" r="5" fill="#ef4444" fill-opacity="0.7" />
-  <circle cx="42" cy="20" r="5" fill="#f59e0b" fill-opacity="0.7" />
-  <circle cx="60" cy="20" r="5" fill="#10b981" fill-opacity="0.7" />
-  <text x="515" y="24" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12" fill="#94a3b8">
-    SONAR_AUDIT_DASHBOARD.html (Air-Gapped)
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-label="Vuln Scout corporate HTML dashboard preview">
+  <rect width="1200" height="640" rx="14" fill="#090d16" stroke="#94a3b8" stroke-opacity="0.2" />
 
-  <!-- Header -->
-  <g transform="translate(36, 62)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Inter, sans-serif">
-    <rect x="0" y="0" width="38" height="38" rx="9" fill="#0f172a" stroke="#10b981" stroke-opacity="0.45" />
-    <path d="M19 8 L10 12 V20 C10 26 14 31 19 33 C24 31 28 26 28 20 V12 Z" fill="none" stroke="#34d399" stroke-width="1.8" />
-    <text x="50" y="18" font-size="22" font-weight="750" fill="#f8fafc">Enterprise Monorepo — Sonar Audit Report</text>
-    <text x="50" y="37" font-size="12" fill="#94a3b8">726 files · 71,032 Code LOC · Next.js · React · Docker · GitHub Actions</text>
-    <rect x="920" y="2" width="208" height="32" rx="16" fill="#ef4444" fill-opacity="0.14" stroke="#ef4444" stroke-opacity="0.45" />
-    <text x="944" y="23" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#fca5a5">QUALITY GATE: FAILED</text>
+  <!-- Sticky Corporate Top Navbar -->
+  <rect x="0" y="0" width="1200" height="52" rx="14" fill="#0f172a" />
+  <rect x="0" y="38" width="1200" height="14" fill="#0f172a" />
+  <line x1="0" y1="52" x2="1200" y2="52" stroke="#94a3b8" stroke-opacity="0.16" />
+  <rect x="32" y="13" width="26" height="26" rx="7" fill="#2563eb" fill-opacity="0.2" stroke="#3b82f6" stroke-opacity="0.45" />
+  <path d="M45 18 L39 20.5 V25 C39 28.5 41.5 31.5 45 32.5 C48.5 31.5 51 28.5 51 25 V20.5 Z" fill="none" stroke="#60a5fa" stroke-width="1.5" />
+  <text x="68" y="31" font-family="IBM Plex Sans, Inter, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">Vuln Scout</text>
+  <rect x="148" y="16" width="52" height="20" rx="10" fill="#162033" stroke="#94a3b8" stroke-opacity="0.2" />
+  <text x="157" y="30" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">v4.0.0</text>
+  <text x="410" y="31" font-family="IBM Plex Sans, Inter, sans-serif" font-size="12" fill="#94a3b8">Overview    Findings    Architecture    Roadmap</text>
+  <rect x="910" y="13" width="84" height="26" rx="7" fill="#162033" stroke="#94a3b8" stroke-opacity="0.22" />
+  <text x="922" y="30" font-family="IBM Plex Sans, Inter, sans-serif" font-size="11" font-weight="600" fill="#e2e8f0">Light Theme</text>
+  <rect x="1002" y="13" width="80" height="26" rx="7" fill="#162033" stroke="#94a3b8" stroke-opacity="0.22" />
+  <text x="1014" y="30" font-family="IBM Plex Sans, Inter, sans-serif" font-size="11" font-weight="600" fill="#e2e8f0">Export CSV</text>
+  <rect x="1090" y="13" width="78" height="26" rx="7" fill="#2563eb" />
+  <text x="1102" y="30" font-family="IBM Plex Sans, Inter, sans-serif" font-size="11" font-weight="700" fill="#ffffff">Print / PDF</text>
+
+  <!-- Hero Header Card -->
+  <g transform="translate(32, 72)" font-family="IBM Plex Sans, Inter, -apple-system, sans-serif">
+    <rect x="0" y="0" width="1136" height="84" rx="12" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.18" />
+    <text x="20" y="25" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#60a5fa">ENTERPRISE CODE SECURITY &amp; QUALITY REPORT</text>
+    <text x="20" y="51" font-size="21" font-weight="750" fill="#f8fafc">Enterprise Platform Monorepo — Vuln Scout Report</text>
+    <text x="20" y="70" font-size="12" fill="#94a3b8">726 files &#183; 71,032 Code LOC &#183; Next.js &#183; React &#183; Docker &#183; GitHub Actions</text>
+    <rect x="912" y="24" width="204" height="34" rx="17" fill="#ef4444" fill-opacity="0.15" stroke="#ef4444" stroke-opacity="0.45" />
+    <text x="936" y="46" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12.5" font-weight="700" fill="#fca5a5">QUALITY GATE: FAILED</text>
   </g>
 
   <!-- 5 Rating Cards -->
-  <g transform="translate(36, 124)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Inter, sans-serif">
-    <rect x="0" y="0" width="212" height="78" rx="10" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.09" />
-    <text x="16" y="24" font-size="11" font-weight="600" letter-spacing="1" fill="#94a3b8">SECURITY</text>
-    <rect x="16" y="36" width="32" height="30" rx="6" fill="#f97316" fill-opacity="0.2" />
-    <text x="26" y="57" font-size="16" font-weight="800" fill="#fb923c">D</text>
+  <g transform="translate(32, 172)" font-family="IBM Plex Sans, Inter, -apple-system, sans-serif">
+    <rect x="0" y="0" width="214" height="76" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.16" />
+    <text x="16" y="24" font-size="10.5" font-weight="600" letter-spacing="1" fill="#94a3b8">SECURITY</text>
+    <rect x="16" y="35" width="30" height="28" rx="6" fill="#f97316" fill-opacity="0.2" />
+    <text x="25" y="55" font-size="15" font-weight="800" fill="#fdba74">D</text>
 
-    <rect x="229" y="0" width="212" height="78" rx="10" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.09" />
-    <text x="245" y="24" font-size="11" font-weight="600" letter-spacing="1" fill="#94a3b8">RELIABILITY</text>
-    <rect x="245" y="36" width="32" height="30" rx="6" fill="#f97316" fill-opacity="0.2" />
-    <text x="255" y="57" font-size="16" font-weight="800" fill="#fb923c">D</text>
+    <rect x="230" y="0" width="214" height="76" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.16" />
+    <text x="246" y="24" font-size="10.5" font-weight="600" letter-spacing="1" fill="#94a3b8">RELIABILITY</text>
+    <rect x="246" y="35" width="30" height="28" rx="6" fill="#f97316" fill-opacity="0.2" />
+    <text x="255" y="55" font-size="15" font-weight="800" fill="#fdba74">D</text>
 
-    <rect x="458" y="0" width="212" height="78" rx="10" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.09" />
-    <text x="474" y="24" font-size="11" font-weight="600" letter-spacing="1" fill="#94a3b8">MAINTAINABILITY</text>
-    <rect x="474" y="36" width="32" height="30" rx="6" fill="#38bdf8" fill-opacity="0.2" />
-    <text x="484" y="57" font-size="16" font-weight="800" fill="#38bdf8">B</text>
+    <rect x="460" y="0" width="214" height="76" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.16" />
+    <text x="476" y="24" font-size="10.5" font-weight="600" letter-spacing="1" fill="#94a3b8">MAINTAINABILITY</text>
+    <rect x="476" y="35" width="30" height="28" rx="6" fill="#2563eb" fill-opacity="0.2" />
+    <text x="485" y="55" font-size="15" font-weight="800" fill="#60a5fa">B</text>
 
-    <rect x="687" y="0" width="212" height="78" rx="10" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.09" />
-    <text x="703" y="24" font-size="11" font-weight="600" letter-spacing="1" fill="#94a3b8">CLEANLINESS</text>
-    <rect x="703" y="36" width="32" height="30" rx="6" fill="#10b981" fill-opacity="0.2" />
-    <text x="713" y="57" font-size="16" font-weight="800" fill="#34d399">A</text>
+    <rect x="690" y="0" width="214" height="76" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.16" />
+    <text x="706" y="24" font-size="10.5" font-weight="600" letter-spacing="1" fill="#94a3b8">CLEANLINESS</text>
+    <rect x="706" y="35" width="30" height="28" rx="6" fill="#10b981" fill-opacity="0.2" />
+    <text x="715" y="55" font-size="15" font-weight="800" fill="#34d399">A</text>
 
-    <rect x="916" y="0" width="212" height="78" rx="10" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.09" />
-    <text x="932" y="24" font-size="11" font-weight="600" letter-spacing="1" fill="#94a3b8">DUPLICATION / CYCLES</text>
-    <text x="932" y="57" font-size="18" font-weight="750" fill="#f8fafc">0.36% · 0 SCC</text>
+    <rect x="920" y="0" width="216" height="76" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.16" />
+    <text x="936" y="24" font-size="10.5" font-weight="600" letter-spacing="1" fill="#94a3b8">DUPLICATION / CYCLES</text>
+    <text x="936" y="55" font-size="17" font-weight="750" fill="#f8fafc">0.36% &#183; 0 SCC</text>
   </g>
 
-  <!-- Severity Distribution Bar + Hygiene -->
-  <g transform="translate(36, 220)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Inter, sans-serif">
-    <rect x="0" y="0" width="1128" height="68" rx="10" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.09" />
-    <rect x="16" y="16" width="32" height="10" rx="5" fill="#ef4444" />
-    <rect x="52" y="16" width="64" height="10" rx="5" fill="#f97316" />
-    <rect x="120" y="16" width="620" height="10" rx="5" fill="#f59e0b" />
-    <rect x="744" y="16" width="368" height="10" rx="5" fill="#38bdf8" />
-    <text x="16" y="50" font-size="12" fill="#94a3b8">
-      BLOCKER: 2  ·  CRITICAL: 6  ·  MAJOR: 338  ·  MINOR: 172   |   Workspace Hygiene: 10 clutter dirs auto-excluded · 18 FPs filtered
+  <!-- Severity Bar -->
+  <g transform="translate(32, 264)" font-family="IBM Plex Sans, Inter, sans-serif">
+    <rect x="0" y="0" width="1136" height="62" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.16" />
+    <rect x="16" y="14" width="34" height="9" rx="4.5" fill="#ef4444" />
+    <rect x="54" y="14" width="68" height="9" rx="4.5" fill="#f97316" />
+    <rect x="126" y="14" width="612" height="9" rx="4.5" fill="#f59e0b" />
+    <rect x="742" y="14" width="378" height="9" rx="4.5" fill="#3b82f6" />
+    <text x="16" y="45" font-size="12" fill="#94a3b8">
+      BLOCKER: 2 &#183; CRITICAL: 6 &#183; MAJOR: 338 &#183; MINOR: 172   |   Workspace Hygiene: 10 clutter dirs excluded &#183; 18 FPs filtered
     </text>
   </g>
 
-  <!-- Search + Pills -->
-  <g transform="translate(36, 304)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Inter, sans-serif">
-    <rect x="0" y="0" width="360" height="34" rx="8" fill="#172033" stroke="#38bdf8" stroke-opacity="0.45" />
-    <text x="14" y="22" font-size="12" fill="#94a3b8">Search file, rule, CWE, or message...</text>
-    <rect x="376" y="2" width="54" height="30" rx="15" fill="#10b981" />
-    <text x="392" y="21" font-size="11" font-weight="700" fill="#052e16">ALL</text>
-    <rect x="438" y="2" width="84" height="30" rx="15" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.1" />
-    <text x="454" y="21" font-size="11" font-weight="600" fill="#94a3b8">BLOCKER</text>
-    <rect x="530" y="2" width="86" height="30" rx="15" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.1" />
-    <text x="546" y="21" font-size="11" font-weight="600" fill="#94a3b8">CRITICAL</text>
-    <rect x="624" y="2" width="88" height="30" rx="15" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.1" />
-    <text x="640" y="21" font-size="11" font-weight="600" fill="#94a3b8">SECURITY</text>
-    <rect x="720" y="2" width="60" height="30" rx="15" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.1" />
-    <text x="736" y="21" font-size="11" font-weight="600" fill="#94a3b8">BUG</text>
-    <rect x="788" y="2" width="96" height="30" rx="15" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.1" />
-    <text x="802" y="21" font-size="11" font-weight="600" fill="#94a3b8">DEAD CODE</text>
+  <!-- Search + Filter Pills -->
+  <g transform="translate(32, 342)" font-family="IBM Plex Sans, Inter, sans-serif">
+    <rect x="0" y="0" width="370" height="34" rx="8" fill="#0f172a" stroke="#3b82f6" stroke-opacity="0.45" />
+    <text x="14" y="21" font-size="12" fill="#94a3b8">Search file, rule, CWE, or message... (press /)</text>
+    <rect x="384" y="2" width="76" height="30" rx="15" fill="#2563eb" />
+    <text x="398" y="21" font-size="11" font-weight="700" fill="#ffffff">ALL (518)</text>
+    <rect x="468" y="2" width="96" height="30" rx="15" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.18" />
+    <text x="480" y="21" font-size="11" font-weight="600" fill="#94a3b8">BLOCKER (2)</text>
+    <rect x="572" y="2" width="102" height="30" rx="15" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.18" />
+    <text x="584" y="21" font-size="11" font-weight="600" fill="#94a3b8">CRITICAL (6)</text>
+    <rect x="682" y="2" width="96" height="30" rx="15" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.18" />
+    <text x="694" y="21" font-size="11" font-weight="600" fill="#94a3b8">SECURITY</text>
+    <rect x="786" y="2" width="70" height="30" rx="15" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.18" />
+    <text x="802" y="21" font-size="11" font-weight="600" fill="#94a3b8">BUG</text>
+    <rect x="864" y="2" width="100" height="30" rx="15" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.18" />
+    <text x="878" y="21" font-size="11" font-weight="600" fill="#94a3b8">DEAD CODE</text>
   </g>
 
-  <!-- Sample Findings Table -->
-  <g transform="translate(36, 354)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Inter, sans-serif">
-    <rect x="0" y="0" width="1128" height="230" rx="10" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.09" />
-    <rect x="0" y="0" width="1128" height="38" rx="10" fill="#172033" />
-    <text x="16" y="24" font-size="11" font-weight="700" fill="#94a3b8">SEVERITY</text>
-    <text x="150" y="24" font-size="11" font-weight="700" fill="#94a3b8">RULE / CWE</text>
-    <text x="410" y="24" font-size="11" font-weight="700" fill="#94a3b8">VERIFIED LOCATION</text>
-    <text x="730" y="24" font-size="11" font-weight="700" fill="#94a3b8">REMEDIATION</text>
+  <!-- Findings Table -->
+  <g transform="translate(32, 392)" font-family="IBM Plex Sans, Inter, sans-serif">
+    <rect x="0" y="0" width="1136" height="220" rx="10" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.18" />
+    <rect x="0" y="0" width="1136" height="38" rx="10" fill="#162033" />
+    <text x="16" y="24" font-size="11" font-weight="700" letter-spacing="0.8" fill="#94a3b8">SEVERITY</text>
+    <text x="148" y="24" font-size="11" font-weight="700" letter-spacing="0.8" fill="#94a3b8">RULE / CWE</text>
+    <text x="410" y="24" font-size="11" font-weight="700" letter-spacing="0.8" fill="#94a3b8">VERIFIED LOCATION</text>
+    <text x="730" y="24" font-size="11" font-weight="700" letter-spacing="0.8" fill="#94a3b8">REMEDIATION</text>
 
     <!-- Row 1 -->
-    <rect x="16" y="54" width="76" height="22" rx="6" fill="#ef4444" fill-opacity="0.22" />
+    <rect x="16" y="54" width="76" height="22" rx="6" fill="#ef4444" fill-opacity="0.2" />
     <text x="26" y="69" font-size="11" font-weight="700" fill="#fca5a5">BLOCKER</text>
-    <text x="150" y="69" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#7dd3fc">SEC-SQLI-INTERP · CWE-89</text>
-    <text x="410" y="69" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#e2e8f0">scripts/windows/ikportal.js:274</text>
-    <text x="730" y="69" font-size="12" fill="#cbd5e1">Enforce strict regex allowlist before DDL query</text>
-    <line x1="16" y1="92" x2="1112" y2="92" stroke="#ffffff" stroke-opacity="0.06" />
+    <text x="148" y="69" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" fill="#7dd3fc">SEC-SQLI-INTERP &#183; CWE-89</text>
+    <text x="410" y="69" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" fill="#e2e8f0">services/billing/queries.ts:274</text>
+    <text x="730" y="69" font-size="12" fill="#cbd5e1">Enforce strict parameterized binding before DDL query</text>
+    <line x1="16" y1="92" x2="1120" y2="92" stroke="#94a3b8" stroke-opacity="0.1" />
 
     <!-- Row 2 -->
-    <rect x="16" y="108" width="76" height="22" rx="6" fill="#f97316" fill-opacity="0.22" />
+    <rect x="16" y="108" width="76" height="22" rx="6" fill="#f97316" fill-opacity="0.2" />
     <text x="25" y="123" font-size="11" font-weight="700" fill="#fdba74">CRITICAL</text>
-    <text x="150" y="123" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#7dd3fc">SEM-TSC-COMPILE · CWE-704</text>
-    <text x="410" y="123" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#e2e8f0">apps/web/src/app/api/summary.ts:80</text>
-    <text x="730" y="123" font-size="12" fill="#cbd5e1">Fix deprecated tsc@2.0.4 script and TS2322 type mismatch</text>
-    <line x1="16" y1="146" x2="1112" y2="146" stroke="#ffffff" stroke-opacity="0.06" />
+    <text x="148" y="123" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" fill="#7dd3fc">SEM-TSC-COMPILE &#183; CWE-704</text>
+    <text x="410" y="123" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" fill="#e2e8f0">apps/portal/src/api/summary.ts:80</text>
+    <text x="730" y="123" font-size="12" fill="#cbd5e1">Fix deprecated tsc@2.x script and TS2322 type mismatch</text>
+    <line x1="16" y1="146" x2="1120" y2="146" stroke="#94a3b8" stroke-opacity="0.1" />
 
     <!-- Row 3 -->
     <rect x="16" y="162" width="66" height="22" rx="6" fill="#f59e0b" fill-opacity="0.2" />
     <text x="27" y="177" font-size="11" font-weight="700" fill="#fcd34d">MAJOR</text>
-    <text x="150" y="177" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#7dd3fc">SEC-URL-PREFIX-BYPASS</text>
-    <text x="410" y="177" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#e2e8f0">packages/erp-client/src/client.ts:148</text>
-    <text x="730" y="177" font-size="12" fill="#cbd5e1">Parse new URL() and compare exact .origin</text>
+    <text x="148" y="177" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" fill="#7dd3fc">SEC-URL-PREFIX-BYPASS</text>
+    <text x="410" y="177" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" fill="#e2e8f0">packages/erp-sdk/src/client.ts:148</text>
+    <text x="730" y="177" font-size="12" fill="#cbd5e1">Parse new URL() and compare exact .origin allowlist</text>
   </g>
 </svg>

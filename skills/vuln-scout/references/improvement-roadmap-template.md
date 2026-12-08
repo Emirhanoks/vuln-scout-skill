@@ -1,6 +1,6 @@
 # Quality Gate Rubric, Report Template & Dashboard JSON Schema
 
-## 1. SonarQube Rating & Quality Gate Formulas
+## 1. Quality Gate Rating & Scoring Formulas
 
 ### Dimension Grades (`A` = Best, `E` = Worst)
 - **Security**: `A` = 0 findings; `B` = `MINOR` only; `C` = `MAJOR` only; `D` = >=1 `CRITICAL`; `E` = >=1 `BLOCKER`.
@@ -28,7 +28,7 @@
 Translate section headings to match the user's language (`Türkçe` when prompted in Turkish):
 
 ```markdown
-# Sonar Audit Report — <Project Name>
+# Vuln Scout Executive Report — <Project Name>
 
 **Quality Gate:** `PASSED | WARN | FAILED` | **SQALE Debt:** `<Xm> (<Y%>)` | **Duplication:** `<Z%>`
 **Stack:** `<Languages & Frameworks>` | **Scope:** `<Target>`
@@ -77,7 +77,7 @@ Translate section headings to match the user's language (`Türkçe` when prompte
 
 ### Enriched JSON Schema for `generate_dashboard.py` and `validate_and_export.py`
 
-Before calling `generate_dashboard.py` or `validate_and_export.py`, merge Stage 2–5 insights into the JSON produced by `sonar_scanner.py`:
+Before calling `generate_dashboard.py` or `validate_and_export.py`, merge Stage 2–5 insights into the JSON produced by `vuln_scout_scanner.py`:
 
 ```json
 {

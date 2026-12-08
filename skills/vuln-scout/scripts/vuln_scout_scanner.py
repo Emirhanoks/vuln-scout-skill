@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear-time O(N) streaming SonarQube-style deterministic static analysis orchestrator."""
+"""Linear-time O(N) streaming deterministic static analysis orchestrator for vuln-scout."""
 
 from __future__ import annotations
 
@@ -358,7 +358,7 @@ def scan_repository(
 def render_markdown(report: Dict[str, Any]) -> str:
     s, r = report["summary"], report["summary"]["ratings"]
     lines = [
-        f"# Deterministic Sonar Scan — {report['project_name']}", "",
+        f"# Vuln Scout Deterministic Scan — {report['project_name']}", "",
         f"**Quality Gate:** `{s['quality_gate']}` | **Files:** {s['files_scanned']} | **Code LOC:** {s['code_loc']} | **Time:** {report['scan_duration_sec']}s | **Duplication:** {s['duplication_pct']}% | **SQALE Debt:** {s['sqale_debt_minutes']}m ({s['sqale_debt_ratio_pct']}%)",
         f"**Ratings:** Security `{r['security']}` | Reliability `{r['reliability']}` | Maintainability `{r['maintainability']}` | Cleanliness `{r['cleanliness']}`",
         f"**Attack Surface:** {report['attack_surface']['total_entrypoints']} entrypoints | **Cycles:** {s['circular_dependencies']}",
@@ -374,7 +374,7 @@ def render_markdown(report: Dict[str, Any]) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Linear-time SonarQube-style deterministic scanner")
+    parser = argparse.ArgumentParser(description="Vuln Scout linear-time deterministic static analysis engine")
     parser.add_argument("target", nargs="?", default=".", help="Repository directory or file to scan")
     parser.add_argument("--json-out", help="Write full JSON output to path")
     parser.add_argument("--md-out", help="Write Markdown summary to path")
