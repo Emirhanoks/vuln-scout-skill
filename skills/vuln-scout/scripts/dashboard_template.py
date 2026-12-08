@@ -30,8 +30,10 @@ HTML_TEMPLATE = (
       <div class="nav-brand">
         <span class="nav-mark" aria-hidden="true">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2L4 5.5v6c0 5 3.4 9.5 8 10.5 4.6-1 8-5.5 8-10.5v-6L12 2z"></path>
-            <polyline points="9 12.2 11.2 14.4 15.5 9.8"></polyline>
+            <circle cx="12" cy="12" r="6.5"></circle>
+            <line x1="12" y1="1.8" x2="12" y2="4.8"></line><line x1="12" y1="19.2" x2="12" y2="22.2"></line>
+            <line x1="1.8" y1="12" x2="4.8" y2="12"></line><line x1="19.2" y1="12" x2="22.2" y2="12"></line>
+            <circle cx="14.4" cy="9.6" r="1.9" fill="var(--warn)" stroke="none"></circle>
           </svg>
         </span>
         <span>Vuln Scout</span>

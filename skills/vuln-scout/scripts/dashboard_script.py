@@ -7,19 +7,19 @@ DASHBOARD_JS = """
     const DATA = JSON.parse(document.getElementById("audit-data").textContent);
     const isTr = (DATA.language || "").toLowerCase().startsWith("tr");
     const L = isTr ? {
-      eyebrow: "KURUMSAL KOD GUVENLIGI VE KALITE RAPORU",
-      sec: "Guvenlik", rel: "Guvenilirlik", maint: "Bakim Kolayligi", clean: "Kod Temizligi", test: "Test Sagligi",
-      files: "Taranan Dosya", loc: "Kod Satiri", dup: "Tekrar Orani", debt: "SQALE Borc",
-      hygieneTitle: "Calisma Alani Hijyeni", testsTitle: "Otomatik Testler ve Arac Calistirma",
-      findings: "Bulgular", dupTitle: "Kopya Kod Bloklari (CPD)", hotTitle: "Risk Odaklari (Hotspots)",
-      langTitle: "Dil ve Satir Dagilimi", compTitle: "En Karmasik Fonksiyonlar",
-      surfTitle: "Saldiri Yuzeyi ve Kapsam Defteri", fpFiltered: "yanlis alarm elendi",
-      cycTitle: "Dongusel Bagimliliklar (Tarjan SCC)", loadMore: "Daha Fazla Yukle (+75)", showAll: "Tumunu Goster",
-      roadmap: "Daha Neler Gelistirilebilir? (Yol Haritasi)", quick: "Hizli Kazanimlar (Quick Wins)",
-      mid: "Orta Vadeli Iyilestirmeler", strat: "Stratejik Mimari Adimlar", empty: "Eslesen kayit bulunamadi.",
-      themeDark: "Koyu Tema", themeLight: "Acik Tema", copy: "Kopyala", copied: "Kopyalandi",
-      exportCsv: "CSV Disa Aktar", printPdf: "Yazdir / PDF",
-      searchPh: "Dosya, kural, CWE veya mesaj ara... (/ kisayolu)"
+      eyebrow: "KURUMSAL KOD GÜVENLİĞİ VE KALİTE RAPORU",
+      sec: "Güvenlik", rel: "Güvenilirlik", maint: "Bakım Kolaylığı", clean: "Kod Temizliği", test: "Test Sağlığı",
+      files: "Taranan Dosya", loc: "Kod Satırı", dup: "Tekrar Oranı", debt: "SQALE Borcu",
+      hygieneTitle: "Çalışma Alanı Hijyeni", testsTitle: "Otomatik Testler ve Araç Çalıştırma",
+      findings: "Bulgular", dupTitle: "Kopya Kod Blokları (CPD)", hotTitle: "Risk Odakları (Hotspots)",
+      langTitle: "Dil ve Satır Dağılımı", compTitle: "En Karmaşık Fonksiyonlar",
+      surfTitle: "Saldırı Yüzeyi ve Kapsam Defteri", fpFiltered: "yanlış alarm elendi",
+      cycTitle: "Döngüsel Bağımlılıklar (Tarjan SCC)", loadMore: "Daha Fazla Yükle (+75)", showAll: "Tümünü Göster",
+      roadmap: "Daha Neler Geliştirilebilir? (Yol Haritası)", quick: "Hızlı Kazanımlar (Quick Wins)",
+      mid: "Orta Vadeli İyileştirmeler", strat: "Stratejik Mimari Adımlar", empty: "Eşleşen kayıt bulunamadı.",
+      themeDark: "Koyu Tema", themeLight: "Açık Tema", copy: "Kopyala", copied: "Kopyalandı",
+      exportCsv: "CSV Dışa Aktar", printPdf: "Yazdır / PDF",
+      searchPh: "Dosya, kural, CWE veya mesaj ara... (/ kısayolu)"
     } : {
       eyebrow: "ENTERPRISE CODE SECURITY & QUALITY REPORT",
       sec: "Security", rel: "Reliability", maint: "Maintainability", clean: "Cleanliness", test: "Test Health",

@@ -91,9 +91,9 @@ CWE ve OWASP eşlemeli kural kataloğu: [`references/security-sast-matrix.md`](s
 ## Rapor
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-preview.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/dashboard-preview-light.svg" />
-  <img alt="Kalite kapısı, A-E notları ve doğrulanmış bulgular tablosu içeren HTML pano" src="assets/dashboard-preview.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-preview.png" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/dashboard-preview-light.png" />
+  <img alt="Kalite kapısı, A-E notları ve doğrulanmış bulgular tablosu içeren HTML pano" src="assets/dashboard-preview.png" />
 </picture>
 
 Tek ve bağımsız bir HTML dosyası: kalite kapısı, güvenlik / güvenilirlik / bakım / temizlik için A–E notları, aranabilir ve sıralanabilir bulgular, CSV dışa aktarma, koyu ve açık tema, PDF'e uygun baskı stili. Hiç ağ isteği yapmaz; kapalı ağlarda paylaşılabilir.

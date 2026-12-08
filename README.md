@@ -91,9 +91,9 @@ The full rule catalog with CWE and OWASP mappings is in [`references/security-sa
 ## The report
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-preview.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/dashboard-preview-light.svg" />
-  <img alt="Vuln Scout HTML dashboard with quality gate, A to E ratings, severity distribution and verified findings table" src="assets/dashboard-preview.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-preview.png" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/dashboard-preview-light.png" />
+  <img alt="Vuln Scout HTML dashboard with quality gate, A to E ratings, severity distribution and verified findings table" src="assets/dashboard-preview.png" />
 </picture>
 
 A single self-contained HTML file: quality gate, A–E ratings for security, reliability, maintainability and cleanliness, sortable and searchable findings, CSV export, dark and light themes, and print-ready PDF styling. It makes no network requests, so it can be shared inside air-gapped environments.

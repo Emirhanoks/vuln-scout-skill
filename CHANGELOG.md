@@ -18,7 +18,10 @@ All notable changes to `vuln-scout` (`Emirhanoks/vuln-scout-skill`) are document
 - **Enriched JSON schema** documented field by field, including which grades are recomputed and which are taken from input.
 - **README / README.tr** restructured around a 30-second quick start, plain-language feature tables and an FAQ; Pages site gains Open Graph, Twitter card, canonical URL and JSON-LD metadata; new social preview generated from `assets/social-preview.svg`.
 
+- **New visual identity**: README hero, pipeline diagram and social preview redrawn around the product's core promise (a flagged line pinned to `file:line` with its verification note), in a spruce / signal-amber / verified-mint palette for dark and light themes. Dashboard preview is now a real screenshot of the HTML report for pallets/flask 3.0.3. The HTML dashboard and product site share the same palette and the new reticle mark; Turkish dashboard labels use proper Turkish characters.
+
 ### Added
+- `tools/build_assets.py` regenerates all README and social SVGs from one palette.
 - `tools/build_dist.py` for a reproducible `dist/vuln-scout.zip`.
 - QA Scenario 13 (Python library false-positive guards and failing-test gate); Scenario 7/8 now verifies ZIP contents byte-for-byte.
 
