@@ -1,0 +1,74 @@
+name: Vuln Scout Code Audit
+description: Zero-dependency security and code-quality scan with file:line verified findings, SARIF 2.1.0 output and a quality gate.
+author: Emirhanoks
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  path:
+    description: Directory to scan, relative to the workspace.
+    required: false
+    default: "."
+  sarif-file:
+    description: Where to write the SARIF 2.1.0 report.
+    required: false
+    default: vuln-scout.sarif
+  json-file:
+    description: Where to write the full JSON report.
+    required: false
+    default: vuln-scout.json
+  dashboard-file:
+    description: Optional path for the offline HTML dashboard. Leave empty to skip.
+    required: false
+    default: ""
+  exclude:
+    description: Comma-separated glob patterns to skip, for example "vendor/**,generated/**".
+    required: false
+    default: ""
+  git-base:
+    description: Only report findings in files changed against this ref, for example origin/main.
+    required: false
+    default: ""
+  fail-on:
+    description: "When to fail the step: gate (quality gate FAILED), blocker, critical, major, or none."
+    required: false
+    default: gate
+  python:
+    description: Python interpreter to use. Python 3.8 or newer; no packages are installed.
+    required: false
+    default: python3
+
+outputs:
+  quality-gate:
+    description: PASSED, WARN or FAILED.
+    value: ${{ steps.scan.outputs.quality-gate }}
+  total-findings:
+    description: Number of active findings.
+    value: ${{ steps.scan.outputs.total-findings }}
+  blocker:
+    description: Number of BLOCKER findings.
+    value: ${{ steps.scan.outputs.blocker }}
+  critical:
+    description: Number of CRITICAL findings.
+    value: ${{ steps.scan.outputs.critical }}
+  sarif-file:
+    description: Path of the SARIF report.
+    value: ${{ inputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        VS_SCRIPTS: ${{ github.action_path }}/skills/vuln-scout/scripts
+        VS_PATH: ${{ inputs.path }}
+        VS_SARIF: ${{ inputs.sarif-file }}
+        VS_JSON: ${{ inputs.json-file }}
+        VS_DASHBOARD: ${{ inputs.dashboard-file }}
+        VS_EXCLUDE: ${{ inputs.exclude }}
+        VS_GIT_BASE: ${{ inputs.git-base }}
+        VS_FAIL_ON: ${{ inputs.fail-on }}
+        VS_PY: ${{ inputs.python }}
+      run: bash "${{ github.action_path }}/tools/action_run.sh"

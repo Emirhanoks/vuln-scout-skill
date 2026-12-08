@@ -2,6 +2,20 @@
 
 All notable changes to `vuln-scout` (`Emirhanoks/vuln-scout-skill`) are documented in this file.
 
+## [4.2.0] - 2026-12-08
+
+### Added
+- **GitHub Action** (`action.yml`): `uses: Emirhanoks/vuln-scout-skill@v4` scans, validates every `file:line`, writes SARIF 2.1.0 (and optionally the HTML dashboard), publishes a job summary, and fails on `gate`, `blocker`, `critical` or `major`. Self-tested in CI against a planted vulnerable app and against this repository, with SARIF uploaded to code scanning.
+- **`DEAD-PY-UNUSED-VAR`**: unused module variables (private names anywhere, public names only in app modules), cross-checked against every other scanned file.
+- **tsconfig / jsconfig path aliases** (`@/*`, `baseUrl`, JSONC) are resolved when building the import graph.
+- **CI matrix**: Python 3.8 to 3.13 on Linux, plus Windows and macOS. `.gitattributes` keeps LF line endings on every OS.
+- QA scenarios 14 (Python app rules) and 15 (JS/TS real-world guards).
+
+### Fixed
+- Dotted call names such as `os.environ.get(...)` were reduced to their last attribute, so `SEC-SHARP-FALLBACK-SECRET` never fired for the most common Python form.
+- False positives found on taxonomy (Next.js), nestjs-realworld and OWASP juice-shop: unresolved `@/` imports reported as orphan files, implicit peer dependencies (`sharp`, `rxjs`, `reflect-metadata`, `nodemailer`) reported as unused, `USER:PASSWORD` placeholder URIs in docs reported as secrets, vendored third-party bundles scanned as project code. Recall on juice-shop's known vulnerabilities is unchanged.
+- Python 2 files are reported as `PY-LEGACY-PY2` (MAJOR, MINOR in tests) instead of a BLOCKER syntax error.
+
 ## [4.1.0] - 2026-12-08
 
 ### Fixed

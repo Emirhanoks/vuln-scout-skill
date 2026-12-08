@@ -39,3 +39,70 @@ jobs:
 
       - name: Run 15-scenario QA & self-audit suite
         run: python -B tests/run_qa_suite.py
+
+  action-self-test:
+    name: GitHub Action self-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create a deliberately vulnerable sample app
+        run: |
+          mkdir -p "$RUNNER_TEMP/sample/api"
+          cat > "$RUNNER_TEMP/sample/api/server.py" <<'PY'
+          import os, sqlite3, subprocess
+          from flask import Flask, request
+          app = Flask(__name__)
+          SECRET = os.environ.get("JWT_SECRET", "dev-secret")
+
+          @app.route("/order")
+          def order():
+              oid = request.args.get("id")
+              return str(sqlite3.connect("x.db").execute(f"SELECT * FROM orders WHERE id = {oid}").fetchall())
+
+          @app.route("/ping")
+          def ping():
+              return subprocess.check_output(f"ping -c 1 {request.args.get('host')}", shell=True)
+          PY
+
+      - name: Scan the sample app with the action
+        id: sample
+        uses: ./
+        with:
+          path: ${{ runner.temp }}/sample
+          sarif-file: ${{ runner.temp }}/sample.sarif
+          json-file: ${{ runner.temp }}/sample.json
+          fail-on: none
+
+      - name: Check the action found the planted issues
+        env:
+          GATE: ${{ steps.sample.outputs.quality-gate }}
+          BLOCKER: ${{ steps.sample.outputs.blocker }}
+          CRITICAL: ${{ steps.sample.outputs.critical }}
+        run: |
+          echo "gate=$GATE blocker=$BLOCKER critical=$CRITICAL"
+          test "$GATE" = "FAILED"
+          test "$BLOCKER" -ge 1
+          test "$CRITICAL" -ge 2
+          grep -q '"ruleId": "SEC-PY-SQLI"' "$RUNNER_TEMP/sample.sarif"
+
+      - name: Scan this repository with the action (gate must pass)
+        id: self
+        uses: ./
+        with:
+          sarif-file: ${{ runner.temp }}/vuln-scout.sarif
+          json-file: ${{ runner.temp }}/vuln-scout.json
+          dashboard-file: ${{ runner.temp }}/vuln-scout-dashboard.html
+          fail-on: gate
+
+      - name: Upload SARIF to GitHub code scanning
+        if: always() && github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ runner.temp }}/vuln-scout.sarif
+          category: vuln-scout
+        continue-on-error: true

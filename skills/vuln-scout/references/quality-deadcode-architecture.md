@@ -14,7 +14,10 @@ Before marking any `DEAD-ORPHAN-FILE`, `DEAD-UNUSED-EXPORT`, or `DEAD-UNUSED-DEP
 | **FastAPI / Django / Flask** | `@app.get`/`@router.*` handlers, `urls.py` views, `models.py`, `admin.py`, `signals.py` (`@receiver`), `migrations/*.py`, `conftest.py`, `manage.py` |
 | **Go / Rust / Java / .NET** | `cmd/**/main.go`, `init()`, `Test*`, Spring `@RestController`/`@Service`/`@Component`, ASP.NET Controllers & `Program.cs` DI registrations |
 | **Build / CLI / Tooling** | `package.json` `bin`, `main`, `exports`, `scripts` entries; `*.d.ts`, `*.config.*`, `.*rc.*`, `*.gradle.kts` toolchain files; `postcss`/`tailwind`/`eslint`/`vite`/`webpack` plugins referenced only in config strings |
-| **DB Drivers & Runtime Peers** | `pg`, `mysql2`, `psycopg2`, `uvicorn`, `gunicorn`, `tsx` used dynamically by ORMs or start commands |
+| **DB Drivers & Runtime Peers** | `pg`, `mysql2`, `psycopg2`, `uvicorn`, `gunicorn`, `tsx` used dynamically by ORMs or start commands; `sharp` (next/image), `rxjs` and `reflect-metadata` (NestJS), `nodemailer` (next-auth email) are skipped automatically when their host package is a dependency |
+| **Path aliases** | The scanner resolves `tsconfig`/`jsconfig` `paths` (e.g. `@/*`) and `baseUrl`. Aliases defined only in `vite.config`, `webpack` or Babel are not read: check those before confirming an orphan file |
+| **Python module variables** | `DEAD-PY-UNUSED-VAR` reports private (`_name`) module variables anywhere, and public ones only in app modules (route handlers, `__main__`, `Flask(...)`/`FastAPI(...)` instances). Names read by any other scanned file are dropped. Settings modules (`settings*.py`, `config.py`, `conftest.py`) and `__getattr__` modules are exempt |
+| **Vendored bundles** | Minified files, `*.bundle.js`, and bannered third-party libraries over 2,000 lines inside `assets/`, `static/`, `public/` or `vendor/` are not scanned |
 
 ### Confidence Classification Rule
 - **`Confirmed Dead`**: Zero static imports, zero string/config/route references, not an exempted framework entrypoint, and clearly superseded or unreachable.

@@ -15,10 +15,10 @@ Sunucu yok, Docker yok, `pip install` yok. Her bulgu size gösterilmeden önce g
 [English](README.md) · **Türkçe** · [Ürün sitesi](https://emirhanoks.github.io/vuln-scout-skill/) · [Sürüm notları](CHANGELOG.md)
 
 [![QA & Self-Audit CI](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml)
-[![Sürüm](https://img.shields.io/badge/sürüm-v4.1.0-2563eb?style=flat-square)](CHANGELOG.md)
+[![Sürüm](https://img.shields.io/badge/sürüm-v4.2.0-2563eb?style=flat-square)](CHANGELOG.md)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-059669?style=flat-square)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B%20yalnızca%20stdlib-1e293b?style=flat-square)](#nasıl-çalışır)
-[![SARIF 2.1.0](https://img.shields.io/badge/çıktı-SARIF%202.1.0-0284c7?style=flat-square)](#cida-kullanım-github-code-scanning)
+[![SARIF 2.1.0](https://img.shields.io/badge/çıktı-SARIF%202.1.0-0284c7?style=flat-square)](#cida-kullanım-github-action)
 [![Agent Skill](https://img.shields.io/badge/agent%20skill-Claude%20%7C%20Codex%20%7C%20Cursor%20%7C%20Gemini-334155?style=flat-square)](#kurulum)
 
 </div>
@@ -105,6 +105,7 @@ Tek ve bağımsız bir HTML dosyası: kalite kapısı, güvenlik / güvenilirlik
 | Ortam | Komut |
 | :--- | :--- |
 | **Tüm ajanlar** (Claude Code, Codex, Cursor, Gemini CLI, Antigravity) | `npx skills add Emirhanoks/vuln-scout-skill` |
+| **GitHub Actions** | `uses: Emirhanoks/vuln-scout-skill@v4` (bkz. [CI](#cida-kullanım-github-action)) |
 | **Claude Code eklenti pazarı** | `/plugin marketplace add Emirhanoks/vuln-scout-skill` ardından `/plugin install vuln-scout@vuln-scout-skill` |
 | **Claude.ai ve Claude Desktop** | [`dist/vuln-scout.zip`](dist/vuln-scout.zip) dosyasını indirip *Ayarlar → Yetenekler → Skills* altından yükleyin ve kod çalıştırmayı açın |
 | **Elle** | [`skills/vuln-scout/`](skills/vuln-scout/) klasörünü `~/.claude/skills/vuln-scout/` (veya paylaşılan repoda `.claude/skills/`) altına kopyalayın |
@@ -122,23 +123,47 @@ Tek ve bağımsız bir HTML dosyası: kalite kapısı, güvenlik / güvenilirlik
 
 ---
 
-## CI'da kullanım (GitHub Code Scanning)
+## CI'da kullanım (GitHub Action)
+
+Herhangi bir iş akışına tek adım ekleyin. GitHub sunucularındaki hazır Python dışında hiçbir kurulum gerekmez.
 
 ```yaml
-- name: Vuln Scout taraması
-  run: |
-    python skills/vuln-scout/scripts/vuln_scout_scanner.py . --json-out audit.json
-    python skills/vuln-scout/scripts/validate_and_export.py \
-      --input audit.json --repo-root . --sync-summary --sarif-out VULN_SCOUT.sarif
+name: Vuln Scout
+on: [push, pull_request]
 
-- name: GitHub Security sekmesine yükle
-  uses: github/codeql-action/upload-sarif@v3
-  with:
-    sarif_file: VULN_SCOUT.sarif
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Emirhanoks/vuln-scout-skill@v4
+        with:
+          fail-on: critical   # gate | blocker | critical | major | none
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: vuln-scout.sarif
 ```
 
+Bulgular reponun Security sekmesinde ve pull request'lerde satır notu olarak görünür; iş özeti kalite kapısını gösterir.
+
+| Girdi | Varsayılan | Amaç |
+| :--- | :--- | :--- |
+| `path` | `.` | Taranacak klasör |
+| `fail-on` | `gate` | Kalite kapısı başarısız olunca ya da herhangi bir `blocker` / `critical` / `major` bulguda adımı başarısız say; `none` hiç başarısız saymaz |
+| `exclude` | | Atlanacak glob kalıpları, örn. `vendor/**,generated/**` |
+| `git-base` | | Yalnızca bir referansa göre değişen dosyalar, örn. pull request için `origin/main` |
+| `sarif-file` | `vuln-scout.sarif` | SARIF 2.1.0 çıktısı |
+| `dashboard-file` | | Çevrimdışı HTML panoyu da yaz |
+
+Çıktılar: `quality-gate`, `total-findings`, `blocker`, `critical`, `sarif-file`.
+
 <details>
-<summary><strong>Tüm CLI seçenekleri</strong></summary>
+<summary><strong>CLI'ı doğrudan çalıştırın</strong></summary>
 
 ```bash
 # Tarama (JSON + Markdown)

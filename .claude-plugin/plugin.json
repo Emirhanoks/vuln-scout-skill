@@ -1,6 +1,6 @@
 {
   "name": "vuln-scout",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Zero-dependency O(N) deterministic SAST, intra-procedural taint tracking, Tarjan circular dependency & dead-code graph, workspace hygiene, OASIS SARIF 2.1.0 export, and air-gapped HTML executive dashboard skill.",
   "author": {
     "name": "Emirhanoks"

@@ -97,7 +97,7 @@ Work through `coverage_ledger` units (`HIGH` required, `MEDIUM` in `--deep`, `LO
 
 ### Stage 4: Dead Code & Barrel Exemption Verification
 
-Verify dead-code candidates (`DEAD-UNUSED-EXPORT`, `DEAD-ORPHAN-FILE`, `DEAD-UNUSED-DEP`, `DEAD-PY-IMPORT`, `DEAD-PY-PRIVATE-FUNC`, `DEAD-COMMENT-BLOCK`) against the exemption matrix in `references/quality-deadcode-architecture.md` (published entrypoints, `index.ts` / `__init__.py` barrels, compat/shim modules re-exporting names, framework conventions, PyPI aliases). A repo-wide search for the symbol is the minimum evidence. Separate **`Confirmed Dead`** from **`Needs Verification`**.
+Verify dead-code candidates (`DEAD-UNUSED-EXPORT`, `DEAD-ORPHAN-FILE`, `DEAD-UNUSED-DEP`, `DEAD-PY-IMPORT`, `DEAD-PY-UNUSED-VAR`, `DEAD-PY-PRIVATE-FUNC`, `DEAD-COMMENT-BLOCK`) against the exemption matrix in `references/quality-deadcode-architecture.md` (published entrypoints, `index.ts` / `__init__.py` barrels, compat/shim modules re-exporting names, framework conventions, PyPI aliases). A repo-wide search for the symbol is the minimum evidence. Separate **`Confirmed Dead`** from **`Needs Verification`**.
 
 ### Stage 5: High-Leverage Improvement Engineering ("What Else Can Be Improved?")
 

@@ -450,7 +450,7 @@ def test_scenario_11_realworld_monorepo_regressions(tmp_root: Path) -> None:
 
 
 def test_scenario_12_brand_consistency_and_corporate_ui(tmp_root: Path) -> None:
-    """Scenario 12: Brand Unification, Zero Emojis, SARIF v4.1.0 & Corporate Dashboard Integrity."""
+    """Scenario 12: Brand Unification, Zero Emojis, SARIF v4.2.0 & Corporate Dashboard Integrity."""
     legacy_pat = re.compile(r"sonar-audit|sonar_scanner|SONAR_AUDIT_|ikportal", re.IGNORECASE)
     emoji_pat = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
     checked_paths = [
@@ -475,12 +475,12 @@ def test_scenario_12_brand_consistency_and_corporate_ui(tmp_root: Path) -> None:
 
     sarif = json.loads((tmp_root / "VULN_SCOUT.sarif").read_text(encoding="utf-8"))
     driver = sarif["runs"][0]["tool"]["driver"]
-    assert driver["name"] == "vuln-scout" and driver["version"] == "4.1.0"
+    assert driver["name"] == "vuln-scout" and driver["version"] == "4.2.0"
 
     html_text = (tmp_root / "VULN_SCOUT_DASHBOARD.html").read_text(encoding="utf-8")
     for marker in ('data-theme="dark"', "themeToggleBtn", "exportCsvBtn", "printPdfBtn", "prefers-reduced-motion", "@media print", "topbar"):
         assert marker in html_text, f"Corporate dashboard missing marker: {marker}"
-    print("SCENARIO 12 PASS: Brand consistency, zero emojis, SARIF v4.1.0 & corporate UI verified")
+    print("SCENARIO 12 PASS: Brand consistency, zero emojis, SARIF v4.2.0 & corporate UI verified")
 
 
 def _force_rmtree(path: Path) -> None:

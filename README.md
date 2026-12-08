@@ -15,10 +15,10 @@ No server, no Docker, no `pip install`. Every finding is checked against a real 
 **English** · [Türkçe](README.tr.md) · [Product site](https://emirhanoks.github.io/vuln-scout-skill/) · [Changelog](CHANGELOG.md)
 
 [![QA & Self-Audit CI](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v4.1.0-2563eb?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v4.2.0-2563eb?style=flat-square)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-059669?style=flat-square)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B%20stdlib%20only-1e293b?style=flat-square)](#how-it-works)
-[![SARIF 2.1.0](https://img.shields.io/badge/output-SARIF%202.1.0-0284c7?style=flat-square)](#use-it-in-ci-github-code-scanning)
+[![SARIF 2.1.0](https://img.shields.io/badge/output-SARIF%202.1.0-0284c7?style=flat-square)](#use-it-in-ci-github-action)
 [![Agent Skill](https://img.shields.io/badge/agent%20skill-Claude%20%7C%20Codex%20%7C%20Cursor%20%7C%20Gemini-334155?style=flat-square)](#install)
 
 </div>
@@ -105,6 +105,7 @@ A single self-contained HTML file: quality gate, A–E ratings for security, rel
 | Environment | Command |
 | :--- | :--- |
 | **Any agent** (Claude Code, Codex, Cursor, Gemini CLI, Antigravity) | `npx skills add Emirhanoks/vuln-scout-skill` |
+| **GitHub Actions** | `uses: Emirhanoks/vuln-scout-skill@v4` (see [CI](#use-it-in-ci-github-action)) |
 | **Claude Code plugin marketplace** | `/plugin marketplace add Emirhanoks/vuln-scout-skill` then `/plugin install vuln-scout@vuln-scout-skill` |
 | **Claude.ai and Claude Desktop** | Download [`dist/vuln-scout.zip`](dist/vuln-scout.zip), upload it under *Settings → Capabilities → Skills*, and enable code execution |
 | **Manual** | Copy [`skills/vuln-scout/`](skills/vuln-scout/) to `~/.claude/skills/vuln-scout/` (or `.claude/skills/` in a shared repo) |
@@ -122,25 +123,47 @@ A single self-contained HTML file: quality gate, A–E ratings for security, rel
 
 ---
 
-## Use it in CI (GitHub Code Scanning)
+## Use it in CI (GitHub Action)
 
-The scanner also works without an agent:
+Add one step to any workflow. It needs no setup beyond the Python that GitHub runners already have.
 
 ```yaml
-- name: Vuln Scout scan
-  run: |
-    python skills/vuln-scout/scripts/vuln_scout_scanner.py . --json-out audit.json
-    python skills/vuln-scout/scripts/validate_and_export.py \
-      --input audit.json --repo-root . --sync-summary --sarif-out VULN_SCOUT.sarif
+name: Vuln Scout
+on: [push, pull_request]
 
-- name: Upload to the GitHub Security tab
-  uses: github/codeql-action/upload-sarif@v3
-  with:
-    sarif_file: VULN_SCOUT.sarif
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Emirhanoks/vuln-scout-skill@v4
+        with:
+          fail-on: critical   # gate | blocker | critical | major | none
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: vuln-scout.sarif
 ```
 
+Findings appear in the repository's Security tab and as annotations on pull requests, and the job summary shows the quality gate.
+
+| Input | Default | Purpose |
+| :--- | :--- | :--- |
+| `path` | `.` | Directory to scan |
+| `fail-on` | `gate` | Fail when the gate fails, or on any `blocker` / `critical` / `major` finding; `none` never fails |
+| `exclude` | | Comma-separated globs to skip, e.g. `vendor/**,generated/**` |
+| `git-base` | | Only report files changed against a ref, e.g. `origin/main` for pull requests |
+| `sarif-file` | `vuln-scout.sarif` | SARIF 2.1.0 output |
+| `dashboard-file` | | Also write the offline HTML dashboard |
+
+Outputs: `quality-gate`, `total-findings`, `blocker`, `critical`, `sarif-file`.
+
 <details>
-<summary><strong>All CLI options</strong></summary>
+<summary><strong>Run the CLI directly</strong></summary>
 
 ```bash
 # Scan (JSON + Markdown)
@@ -229,7 +252,8 @@ The deterministic stage reports *leads*. The agent then classifies each serious 
 ```text
 vuln-scout-skill/
 ├── .claude-plugin/            Plugin and marketplace manifests
-├── .github/                   CI (Python 3.11–3.13), Pages deploy, issue and PR templates
+├── .github/                   CI (Python 3.8–3.13, Linux, Windows, macOS), Pages deploy, templates
+├── action.yml                 GitHub Action wrapper (tools/action_run.sh)
 ├── assets/                    Dark and light SVG banners, pipeline and dashboard previews
 ├── dist/vuln-scout.zip        Upload-ready package for Claude.ai and Claude Desktop
 ├── docs/index.html            Product site (GitHub Pages)
@@ -237,7 +261,7 @@ vuln-scout-skill/
 │   ├── SKILL.md               Six-stage audit runbook the agent follows
 │   ├── references/            Rule matrix, AI/LLM checks, dead-code rules, roadmap template
 │   └── scripts/               Scanner, validator / SARIF exporter, dashboard generator
-├── tests/run_qa_suite.py      13-scenario QA suite, including a self-audit that must stay at zero findings
+├── tests/run_qa_suite.py      15-scenario QA suite, including a self-audit that must stay at zero findings
 └── tools/build_dist.py        Reproducible build for dist/vuln-scout.zip
 ```
 
