@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="sonar-audit hero banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b14" />
+      <stop offset="55%" stop-color="#0b1222" />
+      <stop offset="100%" stop-color="#070b14" />
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="22%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowRight" cx="84%" cy="32%" r="36%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0" />
+      <stop offset="50%" stop-color="#10b981" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-opacity="0.06" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="360" rx="16" fill="url(#bgGrad)" />
+  <rect width="1280" height="360" rx="16" fill="url(#grid)" />
+  <rect width="1280" height="360" rx="16" fill="url(#glowLeft)" />
+  <rect width="1280" height="360" rx="16" fill="url(#glowRight)" />
+  <rect x="0.5" y="0.5" width="1279" height="359" rx="15.5" fill="none" stroke="#ffffff" stroke-opacity="0.1" />
+  <rect x="180" y="1" width="920" height="1.5" fill="url(#accentLine)" />
+
+  <!-- Shield + DAG Emblem -->
+  <g transform="translate(88, 92)">
+    <rect x="0" y="0" width="108" height="108" rx="22" fill="#0f172a" stroke="#10b981" stroke-opacity="0.45" stroke-width="1.5" />
+    <path d="M54 20 L26 32 V56 C26 74 38 89 54 94 C70 89 82 74 82 56 V32 Z" fill="#10b981" fill-opacity="0.12" stroke="#34d399" stroke-width="2.4" stroke-linejoin="round" />
+    <polyline points="42 57 50 65 68 46" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Typography Block -->
+  <text x="228" y="128" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Inter, sans-serif" font-size="14" font-weight="700" letter-spacing="2.4" fill="#34d399">
+    DETERMINISTIC + AGENTIC CODE AUDIT SKILL · V3.2.0
+  </text>
+  <text x="226" y="180" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Inter, sans-serif" font-size="52" font-weight="800" letter-spacing="-1.2" fill="#f8fafc">
+    sonar-audit
+  </text>
+  <text x="228" y="218" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Inter, sans-serif" font-size="20" font-weight="400" fill="#94a3b8">
+    Linear-time O(N) SAST, taint tracking, Tarjan cycles, workspace hygiene &amp; OASIS SARIF 2.1.0
+  </text>
+
+  <!-- Telemetry Pills -->
+  <g transform="translate(228, 256)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">
+    <rect x="0" y="0" width="154" height="34" rx="17" fill="#0f172a" stroke="#10b981" stroke-opacity="0.45" />
+    <circle cx="18" cy="17" r="4" fill="#10b981" />
+    <text x="32" y="22" fill="#e2e8f0">40,000 LOC/s</text>
+
+    <rect x="168" y="0" width="156" height="34" rx="17" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.35" />
+    <circle cx="186" cy="17" r="4" fill="#38bdf8" />
+    <text x="200" y="22" fill="#e2e8f0">Zero pip deps</text>
+
+    <rect x="338" y="0" width="174" height="34" rx="17" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.16" />
+    <circle cx="356" cy="17" r="4" fill="#34d399" />
+    <text x="370" y="22" fill="#e2e8f0">Tarjan SCC DAG</text>
+
+    <rect x="526" y="0" width="174" height="34" rx="17" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.16" />
+    <circle cx="544" cy="17" r="4" fill="#f59e0b" />
+    <text x="558" y="22" fill="#e2e8f0">4-Gate Refuter</text>
+
+    <rect x="714" y="0" width="184" height="34" rx="17" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.16" />
+    <circle cx="732" cy="17" r="4" fill="#38bdf8" />
+    <text x="746" y="22" fill="#e2e8f0">OASIS SARIF 2.1</text>
+  </g>
+</svg>

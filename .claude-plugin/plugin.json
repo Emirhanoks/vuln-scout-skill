@@ -1,7 +1,7 @@
 {
   "name": "sonar-audit",
-  "version": "3.1.0",
-  "description": "Large-scale O(N) SonarQube-style deterministic + semantic code audit, intra-procedural taint & sanitizer clearing, Tarjan circular dependency & dead-code graph, OASIS SARIF 2.1.0 export, and paginated HTML dashboard skill.",
+  "version": "3.2.0",
+  "description": "Zero-dependency O(N) SonarQube-grade deterministic SAST, intra-procedural taint tracking, Tarjan circular dependency & dead-code graph, workspace hygiene, OASIS SARIF 2.1.0 export, and offline HTML executive dashboard skill.",
   "author": {
     "name": "Emirhanoks"
   }

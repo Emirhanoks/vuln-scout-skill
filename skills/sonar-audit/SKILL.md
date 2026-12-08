@@ -11,9 +11,14 @@ Perform an authoritative, SonarQube-grade engineering audit on any codebase — 
 ## Operating Principles
 
 1. **Read-Only by Default**: Never modify source files, delete dead code, or alter git state during an audit unless `--fix` is explicitly requested or the user approves specific fixes after reviewing the report.
-2. **Deterministic-First, Coverage-Led**: Always run `scripts/sonar_scanner.py` first to collect exact LOC, AST/cognitive complexity, intra-procedural taint & sharp-edge leads, CPD duplication, barrel-aware dead-code graphs, Tarjan SCC circular dependencies, git churn hotspots, SQALE debt, and the `coverage_ledger`.
-3. **Zero Hallucination & Refuter Gate**: Every active finding must cite an exact verified `file:line`, CWE/Rule ID, observed evidence, and concrete fix. Run the 4-Gate Refuter Protocol (`confirmed`, `needs_verification`, `rejected_fp`) and validate claims with `scripts/validate_and_export.py --repo-root <target>`.
-4. **Language Match**: Deliver the final report, dashboard labels (`"language": "tr"` or `"en"`), and recommendations in the user's language (Turkish when prompted in Turkish, English when in English).
+2. **Deterministic-First, Coverage-Led**: Always run `scripts/sonar_scanner.py` first to collect exact LOC, AST/cognitive complexity, intra-procedural taint & sharp-edge leads, CPD duplication, barrel-aware dead-code graphs, Tarjan SCC circular dependencies, workspace hygiene (`scripts/scanner_hygiene.py`), git churn hotspots, SQALE debt, and the `coverage_ledger`.
+3. **Zero Hallucination & Evidence-Before-Claims**: Every active finding must cite an exact verified `file:line`, CWE/Rule ID, observed evidence, and concrete fix. Run the 4-Gate Refuter Protocol (`confirmed`, `needs_verification`, `rejected_fp`), validate claims with `scripts/validate_and_export.py --repo-root <target>`, and never claim any test, build, or lint check passed unless you ran the full command fresh and observed zero failures.
+4. **Surgical Simplicity & Scope Discipline**: Audit only the target workspace. When `--fix` is explicitly approved, touch only lines traced directly to verified findings—never refactor unrelated code or leave behind broken assumptions across `scripts/generate_dashboard.py` or `scripts/dashboard_template.py`.
+5. **Language Match**: Deliver the final report, dashboard labels (`"language": "tr"` or `"en"`), and recommendations in the user's language (Turkish when prompted in Turkish, English when in English).
+
+### When Not to Use
+- Single-line formatting or style-only nitpicks already handled by Prettier, Ruff, or ESLint alone.
+- Active exploitation attempts against live remote production URLs without written authorization.
 
 ## Environment & Mode Adaptation
 
@@ -51,6 +56,7 @@ Run only **non-destructive** project checks already configured locally (mark mis
 - **Tests & Coverage**: `npm test -- --run` / `npx vitest run` / `npx jest --ci`, `pytest` (`--cov`), `go test -race ./...`, `cargo test`, `./mvnw test` / `./gradlew test`, `dotnet test`.
 - **Typecheck & Linter**: `npx tsc --noEmit` (if a workspace `npm run typecheck` uses `npm exec --workspace ... tsc` and pulls deprecated `tsc@2.x`, verify directly with `./node_modules/typescript/bin/tsc --noEmit`), `npx eslint .`, `npx biome check .`, `ruff check .`, `mypy .`, `pyright`, `go vet ./...`, `golangci-lint run`, `cargo clippy --all-targets`.
 - **Dependency CVEs**: `npm audit --omit=dev`, `pnpm audit --prod`, `pip-audit`, `cargo audit`, `govulncheck ./...`, `composer audit`.
+- **Optional External Review**: If `coderabbit` CLI is installed locally and authenticated, optionally cross-reference `coderabbit review --agent` findings during Stage 3 triage.
 
 ### Stage 3: Coverage-Led Semantic Review & 4-Gate Refuter Triage
 
