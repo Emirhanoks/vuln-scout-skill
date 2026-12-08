@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""16-Scenario QA, Taint, Tarjan SCC, Scale, Regressions, SARIF, Corporate UI & Self-Audit Suite for vuln-scout."""
+"""20-Scenario QA, Taint, Tarjan SCC, Scale, Regressions, SARIF, Corporate UI & Self-Audit Suite for vuln-scout."""
 
 from __future__ import annotations
 
@@ -21,6 +21,8 @@ SKILL_DIR = REPO_ROOT / "skills" / "vuln-scout"
 SCANNER = str(SKILL_DIR / "scripts" / "vuln_scout_scanner.py")
 VALIDATOR = str(SKILL_DIR / "scripts" / "validate_and_export.py")
 DASHBOARD = str(SKILL_DIR / "scripts" / "generate_dashboard.py")
+REPORT = str(SKILL_DIR / "scripts" / "generate_report.py")
+PR_COMMENT = str(REPO_ROOT / "tools" / "action_pr_comment.py")
 
 
 def run_scan(repo_dir: Path, tmp_root: Path, name: str, extra_args: list[str] | None = None) -> Dict[str, Any]:
@@ -288,8 +290,8 @@ def test_scenario_7_and_8_self_audit_and_packaging(tmp_root: Path) -> None:
     assert not stale, f"dist/vuln-scout.zip is stale for {stale}; run: python tools/build_dist.py"
     assert "vuln-scout/SKILL.md" in znames and all(n.startswith("vuln-scout/") and "\\" not in n and "__pycache__" not in n for n in znames)
 
-    global_skill = Path(os.environ.get("USERPROFILE", "")) / ".claude" / "skills" / "vuln-scout"
-    if global_skill.is_dir():
+    global_skill = Path(os.environ.get("USERPROFILE") or str(Path.home())) / ".claude" / "skills" / "vuln-scout"
+    if os.environ.get("VS_CHECK_GLOBAL_MIRROR") == "1" and global_skill.is_dir():
         repo_files = sorted(p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
         glob_files = sorted(p.relative_to(global_skill).as_posix() for p in global_skill.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
         assert repo_files == glob_files, "Mismatch between repo skills/vuln-scout and ~/.claude/skills/vuln-scout"
@@ -450,7 +452,7 @@ def test_scenario_11_realworld_monorepo_regressions(tmp_root: Path) -> None:
 
 
 def test_scenario_12_brand_consistency_and_corporate_ui(tmp_root: Path) -> None:
-    """Scenario 12: Brand Unification, Zero Emojis, SARIF v4.3.0 & Corporate Dashboard Integrity."""
+    """Scenario 12: Brand Unification, Zero Emojis, SARIF v4.4.0 & Corporate Dashboard Integrity."""
     legacy_pat = re.compile(r"sonar-audit|sonar_scanner|SONAR_AUDIT_|ikportal", re.IGNORECASE)
     emoji_pat = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
     checked_paths = [
@@ -475,12 +477,12 @@ def test_scenario_12_brand_consistency_and_corporate_ui(tmp_root: Path) -> None:
 
     sarif = json.loads((tmp_root / "VULN_SCOUT.sarif").read_text(encoding="utf-8"))
     driver = sarif["runs"][0]["tool"]["driver"]
-    assert driver["name"] == "vuln-scout" and driver["version"] == "4.3.0"
+    assert driver["name"] == "vuln-scout" and driver["version"] == "4.4.0"
 
     html_text = (tmp_root / "VULN_SCOUT_DASHBOARD.html").read_text(encoding="utf-8")
     for marker in ('data-theme="dark"', "themeToggleBtn", "exportCsvBtn", "printPdfBtn", "prefers-reduced-motion", "@media print", "topbar"):
         assert marker in html_text, f"Corporate dashboard missing marker: {marker}"
-    print("SCENARIO 12 PASS: Brand consistency, zero emojis, SARIF v4.3.0 & corporate UI verified")
+    print("SCENARIO 12 PASS: Brand consistency, zero emojis, SARIF v4.4.0 & corporate UI verified")
 
 
 def _force_rmtree(path: Path) -> None:
@@ -646,6 +648,170 @@ def test_scenario_16_juice_shop_recall_rules(tmp_root: Path) -> None:
     print(f"SCENARIO 16 PASS: Juice Shop recall rules OK ({len(hits)} findings)")
 
 
+def test_scenario_17_phase2_false_alarm_guards(tmp_root: Path) -> None:
+    """Scenario 17: Phase 2 False-Alarm Guards (innerHTML===, multi-stage Docker, confidence downgrade, test entropy)."""
+    s17 = tmp_root / "s17_fp"
+    (s17 / "src").mkdir(parents=True)
+    (s17 / "tests").mkdir(parents=True)
+    (s17 / "Dockerfile").write_text(
+        "FROM node:20-alpine AS builder\nWORKDIR /app\nCOPY . .\n"
+        "FROM gcr.io/distroless/nodejs20-debian12\nCOPY --from=builder /app /app\n",
+        encoding="utf-8",
+    )
+    (s17 / "src" / "app.ts").write_text(
+        "export function renderBio(el: any, req: any) {\n"
+        "  if (el.innerHTML === '<img>') return 1;\n"
+        "  el.innerHTML = '<span>static</span>';\n"
+        "  el.innerHTML = req.body.html;\n}\n",
+        encoding="utf-8",
+    )
+    (s17 / "src" / "localCfg.ts").write_text(
+        "import crypto from 'crypto';\nimport fs from 'fs';\nimport yaml from 'js-yaml';\n"
+        "export function loadLocal() {\n"
+        "  const doc = yaml.load(fs.readFileSync('./swagger.yml', 'utf8'));\n"
+        "  const expr = String(Math.floor(Math.random() * 10)) + '+1';\n"
+        "  const val = eval(expr);\n"
+        "  const fileChecksum = crypto.createHash('md5').update(fs.readFileSync('./a.bin')).digest('hex');\n"
+        "  return { doc, val, fileChecksum };\n}\n",
+        encoding="utf-8",
+    )
+    (s17 / "tests" / "auth.spec.ts").write_text(
+        'const authToken = "9xK2mP7vQ4rT8wZ1bN6cJ3hD5sG0yL4fA9e8Zq";\n',
+        encoding="utf-8",
+    )
+    r_default = run_scan(s17, tmp_root, "s17_default")
+    hits = {(f["rule_id"], f["file"], f["line"]): f for f in r_default["findings"]}
+    assert ("SEC-XSS-SINK", "src/app.ts", 2) not in hits, "innerHTML === comparison triggered XSS"
+    assert ("SEC-XSS-SINK", "src/app.ts", 3) not in hits, "static HTML literal triggered XSS"
+    assert ("SEC-XSS-SINK", "src/app.ts", 4) in hits, "real innerHTML sink missed"
+    local_hits = [f for f in r_default["findings"] if f["file"] == "src/localCfg.ts" and f["line"] in (5, 7, 8)]
+    assert len(local_hits) == 3, f"expected 3 downgraded local-source findings, got {local_hits}"
+    assert all(f["confidence"] == "Needs Verification" for f in local_hits), local_hits
+    docker_hits = [f for f in r_default["findings"] if f["file"] == "Dockerfile"]
+    assert not any(f["confidence"] == "Confirmed" for f in docker_hits), docker_hits
+    assert not any(f["rule_id"] == "SEC-HIGH-ENTROPY" for f in r_default["findings"]), "test entropy must be suppressed by default"
+    assert r_default["summary"].get("test_entropy_suppressed", 0) >= 1
+    r_inc = run_scan(s17, tmp_root, "s17_inc", ["--include-test-entropy"])
+    assert any(f["rule_id"] == "SEC-HIGH-ENTROPY" and f["file"] == "tests/auth.spec.ts" for f in r_inc["findings"])
+    print(f"SCENARIO 17 PASS: Phase 2 FP guards OK (suppressed={r_default['summary']['test_entropy_suppressed']})")
+
+
+def test_scenario_18_multilang_regression_gate(tmp_root: Path) -> None:
+    """Scenario 18: Phase 3 Multi-Language Benchmark Regression Gate & Ground Truth Schema."""
+    tools_dir = str(REPO_ROOT / "tools")
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    import bench_multilang  # type: ignore
+    gt_path = REPO_ROOT / "docs" / "benchmarks" / "multilang-ground-truth.json"
+    js_labels = REPO_ROOT / "docs" / "benchmarks" / "juice-shop-labels.json"
+    assert gt_path.exists() and js_labels.exists()
+    gt = json.loads(gt_path.read_text(encoding="utf-8"))
+    assert len(gt["projects"]) == 6
+    ok_res = [{"id": p["id"], "language": p["language"], "found": p["min_expected_found"]} for p in gt["projects"]]
+    assert bench_multilang.check_regressions(ok_res, gt) == []
+    bad_res = list(ok_res)
+    first = gt["projects"][0]
+    bad_res[0] = {"id": first["id"], "language": first["language"], "found": max(0, first["min_expected_found"] - 1)}
+    errs = bench_multilang.check_regressions(bad_res, gt)
+    assert len(errs) == 1 and first["id"] in errs[0], errs
+    print("SCENARIO 18 PASS: Multi-language regression gate & label schemas verified")
+
+
+def test_scenario_19_phase4_analysis_depth(tmp_root: Path) -> None:
+    """Scenario 19: Phase 4 Cross-File Password Hash, Polyglot Rules, Docker EOL & TS AST."""
+    s19 = tmp_root / "s19_depth"
+    for d in ("lib", "models", "php", "java", "go", "cs"):
+        (s19 / d).mkdir(parents=True)
+    (s19 / "lib" / "insecurity.ts").write_text(
+        "import crypto from 'crypto';\nexport const hash = (d: string) => crypto.createHash('md5').update(d).digest('hex');\n",
+        encoding="utf-8",
+    )
+    (s19 / "models" / "user.ts").write_text(
+        "import { hash } from '../lib/insecurity';\n"
+        "export function setPassword(user: any, clearText: string) {\n  user.password = hash(clearText);\n}\n",
+        encoding="utf-8",
+    )
+    (s19 / "php" / "vuln.php").write_text(
+        "<?php\n$id = $_GET['id'];\n$q = \"SELECT * FROM users WHERE id = '$id'\";\n"
+        "$rows = $pdo->query($q);\n"
+        "shell_exec(\"ping -c 1 \" . $_GET['ip']);\ninclude($page);\necho \"Hi \" . $_GET['name'];\n",
+        encoding="utf-8",
+    )
+    (s19 / "java" / "Vuln.java").write_text(
+        "class Vuln {\n  void f(java.sql.Statement stmt, String id) throws Exception {\n"
+        "    String q = \"SELECT * FROM u WHERE id=\" + id;\n    stmt.executeQuery(q);\n"
+        "    javax.xml.parsers.DocumentBuilderFactory dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();\n  }\n}\n",
+        encoding="utf-8",
+    )
+    (s19 / "go" / "vuln.go").write_text(
+        "package main\nfunc f(db *DB, id string) {\n"
+        "  q := fmt.Sprintf(\"SELECT * FROM u WHERE id=%s\", id)\n  db.Query(q)\n"
+        "  _ = http.Cookie{Name: \"sid\", Value: \"x\", HttpOnly: false}\n}\n",
+        encoding="utf-8",
+    )
+    (s19 / "cs" / "Vuln.cs").write_text(
+        "class Vuln { void F(string id) { new SqlCommand(\"SELECT * FROM u WHERE id=\" + id, conn); } }\n",
+        encoding="utf-8",
+    )
+    (s19 / "docker-compose.yml").write_text(
+        "services:\n  db:\n    image: mongo:4.4.6\n",
+        encoding="utf-8",
+    )
+    r = run_scan(s19, tmp_root, "s19", ["--deep-ast"])
+    hits = {(f["rule_id"], f["file"]) for f in r["findings"]}
+    expect = {
+        ("SEC-WEAK-PASSWORD-HASH", "models/user.ts"),
+        ("SEC-SQLI-INTERP", "php/vuln.php"),
+        ("SEC-CMD-INJ", "php/vuln.php"),
+        ("SEC-PHP-LFI", "php/vuln.php"),
+        ("SEC-XSS-SINK", "php/vuln.php"),
+        ("SEC-SQLI-INTERP", "java/Vuln.java"),
+        ("SEC-JAVA-XXE", "java/Vuln.java"),
+        ("SEC-SQLI-INTERP", "go/vuln.go"),
+        ("SEC-COOKIE-NO-HTTPONLY", "go/vuln.go"),
+        ("SEC-SQLI-INTERP", "cs/Vuln.cs"),
+        ("INFRA-DOCKER-EOL-IMAGE", "docker-compose.yml"),
+    }
+    assert expect <= hits, f"missed polyglot/cross-file rules: {expect - hits}"
+    assert "deep_ast" in r["summary"]
+    print(f"SCENARIO 19 PASS: Cross-file hash, polyglot rules, EOL & deep-ast verified ({len(hits)} unique rules)")
+
+
+def test_scenario_20_phase5_report_comment_osv(tmp_root: Path) -> None:
+    """Scenario 20: Phase 5 Deterministic Markdown Report, PR Commenter & OSV CVE Mock Scan."""
+    scan_json = tmp_root / "s19.json"
+    report_md = tmp_root / "REPORT.md"
+    comment_md = tmp_root / "PR_COMMENT.md"
+    res1 = subprocess.run([sys.executable, "-B", REPORT, "--input", str(scan_json), "--output", str(report_md), "--title", "S19"], capture_output=True, text=True, check=False)
+    assert res1.returncode == 0, res1.stderr
+    rep_txt = report_md.read_text(encoding="utf-8")
+    data = json.loads(scan_json.read_text(encoding="utf-8"))
+    assert f"**Active Findings:** {data['summary']['total_findings']}" in rep_txt
+    assert f"**Quality Gate:** `{data['summary']['quality_gate']}`" in rep_txt
+    assert "INFRA-DOCKER-EOL-IMAGE" in rep_txt and "SEC-WEAK-PASSWORD-HASH" in rep_txt
+    res2 = subprocess.run([sys.executable, "-B", PR_COMMENT, "--input", str(scan_json), "--render-only", str(comment_md)], capture_output=True, text=True, check=False)
+    assert res2.returncode == 0, res2.stderr
+    com_txt = comment_md.read_text(encoding="utf-8")
+    assert "<!-- vuln-scout-pr-comment -->" in com_txt and "Quality Gate:" in com_txt
+    scripts_dir = str(SKILL_DIR / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import scanner_osv  # type: ignore
+    s20 = tmp_root / "s20_osv"
+    s20.mkdir(parents=True)
+    (s20 / "package.json").write_text(json.dumps({"name": "s20", "dependencies": {"lodash": "^4.17.15"}}), encoding="utf-8")
+    (s20 / "requirements.txt").write_text("pyyaml==5.3.1\n", encoding="utf-8")
+    def mock_opener(req, timeout=15):  # noqa: ANN001
+        return {"results": [
+            {"vulns": [{"id": "GHSA-35jh-r3h4-6jhm"}]},
+            {"vulns": [{"id": "GHSA-8q59-q68h-6hv4"}]},
+        ]}
+    osv_findings, osv_meta = scanner_osv.run_osv_scan(s20, [{"rel_path": "package.json"}, {"rel_path": "requirements.txt"}], opener=mock_opener)
+    assert osv_meta["queried"] == 2 and len(osv_findings) == 2
+    assert all(f["rule_id"] == "DEP-OSV-VULN" for f in osv_findings)
+    print(f"SCENARIO 20 PASS: Synced report, PR comment & OSV mock scan OK ({osv_meta})")
+
+
 def main() -> int:
     tmp_root = Path(tempfile.gettempdir()) / "vuln_scout_qa_v4"
     _force_rmtree(tmp_root)
@@ -665,7 +831,11 @@ def main() -> int:
         test_scenario_14_python_app_rules(tmp_root)
         test_scenario_15_js_realworld_guards(tmp_root)
         test_scenario_16_juice_shop_recall_rules(tmp_root)
-        print("ALL 16 QA SCENARIOS PASSED 100%!")
+        test_scenario_17_phase2_false_alarm_guards(tmp_root)
+        test_scenario_18_multilang_regression_gate(tmp_root)
+        test_scenario_19_phase4_analysis_depth(tmp_root)
+        test_scenario_20_phase5_report_comment_osv(tmp_root)
+        print("ALL 20 QA SCENARIOS PASSED 100%!")
     finally:
         _force_rmtree(tmp_root)
     return 0

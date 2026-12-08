@@ -1,0 +1,106 @@
+{
+  "version": "4.4.0",
+  "projects": [
+    {
+      "id": "juice-shop",
+      "language": "TypeScript",
+      "repo": "https://github.com/juice-shop/juice-shop.git",
+      "commit": "bbcf269",
+      "answer_key_source": "maintainer_markers",
+      "min_expected_found": 16,
+      "min_expected_total": 33,
+      "targets": []
+    },
+    {
+      "id": "NodeGoat",
+      "language": "JavaScript",
+      "repo": "https://github.com/OWASP/NodeGoat.git",
+      "commit": "c5cb68a",
+      "answer_key_source": "official_owasp_top10_routes",
+      "min_expected_found": 5,
+      "min_expected_total": 5,
+      "targets": [
+        {"id": "allocations-nosqli", "file": "app/data/allocations-dao.js", "line": 73, "window": 4},
+        {"id": "contributions-eval", "file": "app/routes/contributions.js", "line": 32, "window": 4},
+        {"id": "research-ssrf", "file": "app/routes/research.js", "line": 16, "window": 4},
+        {"id": "index-redirect", "file": "app/routes/index.js", "line": 72, "window": 4},
+        {"id": "server-key", "file": "artifacts/cert/server.key", "line": 1, "window": 2}
+      ]
+    },
+    {
+      "id": "pygoat",
+      "language": "Python",
+      "repo": "https://github.com/adeyosemanputra/pygoat.git",
+      "commit": "2aa4cc1",
+      "answer_key_source": "official_dockerized_labs",
+      "min_expected_found": 7,
+      "min_expected_total": 8,
+      "targets": [
+        {"id": "sql-lab", "file": "dockerized_labs/sql_injection_lab/app.py", "line": 57, "window": 4},
+        {"id": "cmd-lab", "file": "dockerized_labs/command_injection_lab/app.py", "line": 29, "window": 4},
+        {"id": "eval-lab", "file": "dockerized_labs/command_injection_lab/app.py", "line": 49, "window": 4},
+        {"id": "yaml-lab", "file": "dockerized_labs/a9_uckv_lab/app.py", "line": 62, "window": 4},
+        {"id": "pickle-lab", "file": "dockerized_labs/insec_des_lab/main.py", "line": 40, "window": 4},
+        {"id": "ssrf-lab", "file": "dockerized_labs/ssrf_lab/app.py", "line": 37, "window": 4},
+        {"id": "misconfig-db", "file": "dockerized_labs/sec_misconfig/app.py", "line": 56, "window": 4},
+        {"id": "misconfig-aws", "file": "dockerized_labs/sec_misconfig/app.py", "line": 58, "window": 4}
+      ]
+    },
+    {
+      "id": "WebGoat",
+      "language": "Java",
+      "repo": "https://github.com/WebGoat/WebGoat.git",
+      "commit": "1708204",
+      "answer_key_source": "official_lesson_endpoints",
+      "min_expected_found": 9,
+      "min_expected_total": 10,
+      "targets": [
+        {"id": "sqli-lesson5", "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5.java", "line": 65, "window": 4},
+        {"id": "sqli-lesson5a", "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5a.java", "line": 52, "window": 4},
+        {"id": "sqli-lesson8", "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson8.java", "line": 62, "window": 4},
+        {"id": "sqli-lesson10", "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson10.java", "line": 49, "window": 4},
+        {"id": "sqli-challenge", "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionChallenge.java", "line": 59, "window": 4},
+        {"id": "xxe-commentscache", "file": "src/main/java/org/owasp/webgoat/lessons/xxe/CommentsCache.java", "line": 78, "window": 4},
+        {"id": "deser-task", "file": "src/main/java/org/owasp/webgoat/lessons/deserialization/InsecureDeserializationTask.java", "line": 43, "window": 4},
+        {"id": "ssrf-task2", "file": "src/main/java/org/owasp/webgoat/lessons/ssrf/SSRFTask2.java", "line": 36, "window": 4},
+        {"id": "crypto-key", "file": "src/main/java/org/owasp/webgoat/lessons/cryptography/CryptoUtil.java", "line": 49, "window": 4},
+        {"id": "jwt-kid-sqli", "file": "src/main/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderKIDEndpoint.java", "line": 76, "window": 4}
+      ]
+    },
+    {
+      "id": "DVWA",
+      "language": "PHP",
+      "repo": "https://github.com/digininja/DVWA.git",
+      "commit": "502ac15",
+      "answer_key_source": "official_low_security_sources",
+      "min_expected_found": 7,
+      "min_expected_total": 7,
+      "targets": [
+        {"id": "sqli-low", "file": "vulnerabilities/sqli/source/low.php", "line": 11, "window": 4},
+        {"id": "sqli-blind-low", "file": "vulnerabilities/sqli_blind/source/low.php", "line": 13, "window": 4},
+        {"id": "cmd-exec-low", "file": "vulnerabilities/exec/source/low.php", "line": 10, "window": 4},
+        {"id": "lfi-index", "file": "vulnerabilities/fi/index.php", "line": 36, "window": 4},
+        {"id": "xss-r-low", "file": "vulnerabilities/xss_r/source/low.php", "line": 8, "window": 4},
+        {"id": "open-redirect-low", "file": "vulnerabilities/open_redirect/source/low.php", "line": 4, "window": 4},
+        {"id": "api-xss-low", "file": "vulnerabilities/api/source/low.php", "line": 34, "window": 4}
+      ]
+    },
+    {
+      "id": "govwa",
+      "language": "Go",
+      "repo": "https://github.com/0c34/govwa.git",
+      "commit": "4058f79",
+      "answer_key_source": "official_vulnerability_handlers",
+      "min_expected_found": 6,
+      "min_expected_total": 6,
+      "targets": [
+        {"id": "sqli-func", "file": "vulnerability/sqli/function.go", "line": 41, "window": 4},
+        {"id": "db-sqli", "file": "util/database/database.go", "line": 24, "window": 4},
+        {"id": "xss-tmpl", "file": "vulnerability/xss/xss.go", "line": 59, "window": 4},
+        {"id": "session-httponly", "file": "user/session/session.go", "line": 31, "window": 4},
+        {"id": "cors-wildcard", "file": "util/template.go", "line": 26, "window": 4},
+        {"id": "docker-latest", "file": "Dockerfile", "line": 31, "window": 4}
+      ]
+    }
+  ]
+}

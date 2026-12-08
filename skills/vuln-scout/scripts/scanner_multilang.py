@@ -9,7 +9,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Set, Tuple
 
-from scanner_js_rules import EXTRA_SAST_CHECKS
+from scanner_js_rules import EXTRA_SAST_CHECKS, is_static_html_literal, refine_js_finding_confidence
+from scanner_polyglot_rules import scan_polyglot_file
 from scanner_config import CODE_LANGS, ENV_EXAMPLE_FILES, MAX_LINE_LEN, is_mock_value, make_finding
 
 SECRET_ASSIGN_RE = re.compile(
@@ -32,11 +33,11 @@ SAFE_TAGGED_SQL_RE = re.compile(r"""(?:\$(?:query|execute)Raw|\b(?:Prisma|db|tx)
 SAFE_TEMPLATE_INT_RE = re.compile(r"""\$\{\s*(?:Number|parseInt)\s*\([^}]+\)\s*\}""")
 NOSQL_WHERE_RE = re.compile(r"""\$where\s*:""")
 CMD_EXEC_RE = re.compile(r"""(?:(?<!\.)\b(?:exec|execSync|shell_exec|system|passthru|proc_open|popen)\s*\(|(?:\b(?:child_process|cp|proc|os)|Runtime\.getRuntime\(\))\.(?:exec|execSync|system|popen)\s*\()""")
-XSS_SINK_RE = re.compile(r"""(?:dangerouslySetInnerHTML\s*=\s*\{\{|\bv-html\s*=|\.innerHTML\s*=|\.outerHTML\s*=|document\.write\s*\()""")
+XSS_SINK_RE = re.compile(r"""(?:dangerouslySetInnerHTML\s*=\s*\{\{|\bv-html\s*=|\.(?:innerHTML|outerHTML)\s*=(?!=)|document\.write\s*\()""")
 XSS_SANITIZER_RE = re.compile(r"""\b(?:DOMPurify\.sanitize|sanitizeHtml|xss|escapeHtml)\s*\(""")
 EVAL_SINK_RE = re.compile(r"""(?:\beval\s*\(|\bnew\s+Function\s*\((?!(?:\s*(?:'[^'\n]*'|"[^"\n]*")\s*,?)+\s*\))|\bunserialize\s*\(|\bBinaryFormatter\b|\byaml\.load\s*\()""")
 WEAK_HASH_RE = re.compile(r"""(?:\bcreateHash\s*\(\s*['"](?:md5|sha1)['"]|\bhash\s*\(\s*['"](?:md5|sha1)['"]|\bMessageDigest\.getInstance\s*\(\s*['"](?:MD5|SHA-1)['"])""")
-SSRF_SINK_RE = re.compile(r"""\b(?:fetch|axios\.(?:get|post|put|delete|request)|http\.Get)\s*\([^)]*\breq\.(?:query|body|params)\b""")
+SSRF_SINK_RE = re.compile(r"""\b(?:fetch|axios\.(?:get|post|put|delete|request)|needle\.(?:get|post|put|delete|request)|http\.Get)\s*\([^)]*\breq\.(?:query|body|params)\b""")
 URL_PREFIX_BYPASS_RE = re.compile(r"""\b(?:url\.href|targetUrl|redirectUrl|nextUrl)\s*\.startsWith\s*\(\s*(?!['"]/(?!/)['"]|['"]https?://[^'"]+/\s*['"])""")
 FORWARDED_HOST_RE = re.compile(r"""(?i)(?:headers\.get\s*\(\s*['"]x-forwarded-host['"]\)|headers\[\s*['"]x-forwarded-host['"]\s*\]|\.header\s*\(\s*['"]x-forwarded-host['"]\))""")
 NODE_URL_PATHNAME_RE = re.compile(r"""\bnew\s+URL\s*\([^)]*import\.meta\.url[^)]*\)\.pathname\b""")
@@ -63,7 +64,7 @@ AWAIT_DB_RE = re.compile(r"""\bawait\s+(?:prisma|db|knex|sequelize|mongoose|[a-z
 JS_DESTRUCT_TAINT_RE = re.compile(r"""\b(?:const|let|var)\s*\{\s*([^}]+)\s*\}\s*=\s*req\.(?:query|body|params)\b""")
 JS_ASSIGN_TAINT_RE = re.compile(r"""\b(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*req\.(?:query|body|params)\b""")
 JS_SQL_VAR_RE = re.compile(r"""\b(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*`[^`]*\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*\$\{[^}]+\}[^`]*`""", re.IGNORECASE)
-JS_CALL_VAR_RE = re.compile(r"""\b(db\.query|prisma\.\$queryRawUnsafe|fetch|axios\.(?:get|post)|fs\.readFileSync|readFile|res\.redirect)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\b""")
+JS_CALL_VAR_RE = re.compile(r"""\b(db\.query|prisma\.\$queryRawUnsafe|fetch|axios\.(?:get|post)|needle\.(?:get|post)|fs\.readFileSync|readFile|res\.redirect)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\b""")
 JS_IMPORT_SPEC_RE = re.compile(r"""(?:from|require\s*\()\s*['"]([^'"]+)['"]""")
 JS_REEXPORT_SPEC_RE = re.compile(r"""^\s*export\s+(?:\*|\{[^}]+\})\s+from\s+['"]([^'"]+)['"]""")
 
@@ -241,29 +242,37 @@ def _check_xml_line(rel_path: str, idx: int, raw: str, state: Dict[str, Any]) ->
     return findings
 
 
-def _check_infra_line(rel_path: str, lang: str, idx: int, raw: str, state: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], bool]:
+def _check_dockerfile_line(rel_path: str, idx: int, low: str, raw: str, state: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], bool]:
     findings: List[Dict[str, Any]] = []
-    stripped = raw.strip()
-    non_root_found = False
-    if lang == "Dockerfile":
-        low = stripped.lower()
-        if low.startswith("from ") and len(low.split()) > 1:
-            img = low.split()[1]
-            if ":latest" in img or (":" not in img and "@" not in img):
-                findings.append(make_finding("INFRA-DOCKER-LATEST", "MINOR", "SECURITY", (rel_path, idx), {
-                    "message": "Dockerfile base image is unpinned or uses ':latest'.", "remediation": "Pin explicit tag or digest.", "cwe": "CWE-1104",
-                }))
-        if low.startswith("user ") and len(low.split()) > 1 and low.split()[1] not in {"root", "0", "0:0"}:
-            non_root_found = True
-        if "chmod 777" in low:
-            findings.append(make_finding("INFRA-DOCKER-CHMOD777", "MAJOR", "SECURITY", (rel_path, idx), {
-                "message": "Overly permissive 'chmod 777' in Dockerfile.", "remediation": "Use least-privilege permissions.", "cwe": "CWE-732",
+    parts = low.split()
+    if low.startswith("from ") and len(parts) > 1:
+        img = parts[1]
+        stages = state.setdefault("docker_stages", set())
+        if "as" in parts and parts.index("as") + 1 < len(parts):
+            stages.add(parts[parts.index("as") + 1])
+        if img not in stages and (":latest" in img or (":" not in img and "@" not in img)):
+            conf = "Needs Verification" if "distroless" in img else "High"
+            findings.append(make_finding("INFRA-DOCKER-LATEST", "MINOR", "SECURITY", (rel_path, idx), {
+                "message": "Dockerfile base image is unpinned or uses ':latest'.", "remediation": "Pin explicit tag or digest.",
+                "cwe": "CWE-1104", "confidence": conf, "evidence": raw,
             }))
-    elif lang == "XML":
-        findings.extend(_check_xml_line(rel_path, idx, raw, state))
-    elif rel_path.replace("\\", "/").startswith(".github/workflows/") and lang == "YAML":
-        findings.extend(_check_gha_line(rel_path, idx, raw, state))
-    return findings, non_root_found
+    if "chmod 777" in low:
+        findings.append(make_finding("INFRA-DOCKER-CHMOD777", "MAJOR", "SECURITY", (rel_path, idx), {
+            "message": "Overly permissive 'chmod 777' in Dockerfile.", "remediation": "Use least-privilege permissions.", "cwe": "CWE-732",
+        }))
+    non_root = low.startswith("user ") and len(parts) > 1 and parts[1] not in {"root", "0", "0:0"}
+    return findings, non_root
+
+
+def _check_infra_line(rel_path: str, lang: str, idx: int, raw: str, state: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], bool]:
+    stripped = raw.strip()
+    if lang == "Dockerfile":
+        return _check_dockerfile_line(rel_path, idx, stripped.lower(), raw, state)
+    if lang == "XML":
+        return _check_xml_line(rel_path, idx, raw, state), False
+    if rel_path.replace("\\", "/").startswith(".github/workflows/") and lang == "YAML":
+        return _check_gha_line(rel_path, idx, raw, state), False
+    return [], False
 
 
 def _track_js_taint(raw: str, req_tainted: Set[str], sql_tainted: Set[str]) -> None:
@@ -299,6 +308,8 @@ def _check_tainted_js_calls(
                 "fetch": ("SEC-SSRF", "CRITICAL", "CWE-918", "Tainted request variable passed to fetch() (SSRF)."),
                 "axios.get": ("SEC-SSRF", "CRITICAL", "CWE-918", "Tainted request variable passed to axios.get() (SSRF)."),
                 "axios.post": ("SEC-SSRF", "CRITICAL", "CWE-918", "Tainted request variable passed to axios.post() (SSRF)."),
+                "needle.get": ("SEC-SSRF", "CRITICAL", "CWE-918", "Tainted request variable passed to needle.get() (SSRF)."),
+                "needle.post": ("SEC-SSRF", "CRITICAL", "CWE-918", "Tainted request variable passed to needle.post() (SSRF)."),
                 "fs.readFileSync": ("SEC-PATH-TRAVERSAL", "CRITICAL", "CWE-22", "Tainted request variable in fs.readFileSync()."),
                 "readFile": ("SEC-PATH-TRAVERSAL", "CRITICAL", "CWE-22", "Tainted request variable in readFile()."),
                 "res.redirect": ("SEC-SHARP-OPEN-REDIRECT", "MAJOR", "CWE-601", "Tainted request variable in res.redirect()."),
@@ -320,7 +331,7 @@ def _check_code_line_sast(rel_path: str, idx: int, raw: str, in_loop: bool, has_
             "message": "SQL statement built via string interpolation/concatenation.",
             "remediation": "Use parameterized queries.", "cwe": "CWE-89", "owasp": "A03:2021-Injection", "evidence": raw,
         }))
-    if XSS_SINK_RE.search(raw) and not XSS_SANITIZER_RE.search(raw):
+    if XSS_SINK_RE.search(raw) and not XSS_SANITIZER_RE.search(raw) and not is_static_html_literal(raw):
         findings.append(make_finding("SEC-XSS-SINK", "CRITICAL", "SECURITY", (rel_path, idx), {
             "message": "Raw HTML/DOM injection sink detected.",
             "remediation": "Escape safely or sanitize with DOMPurify.", "cwe": "CWE-79", "owasp": "A03:2021-Injection", "evidence": raw,
@@ -439,4 +450,9 @@ def scan_lines_sast_and_secrets(rel_path: str, lang: str, lines: List[str], is_t
         findings.append(make_finding("INFRA-DOCKER-ROOT", "MAJOR", "SECURITY", (rel_path, 1), {
             "message": "Dockerfile does not switch to a non-root USER.", "remediation": "Add non-root USER before CMD.", "cwe": "CWE-250",
         }))
+    refine_js_finding_confidence(lines, findings)
+    poly_hits = scan_polyglot_file(rel_path, lang, lines, is_test)
+    if poly_hits:
+        seen = {(f["rule_id"], int(f["line"])) for f in findings}
+        findings.extend(h for h in poly_hits if (h["rule_id"], int(h["line"])) not in seen)
     return {"findings": findings, "imported_specs": state["imported_specs"], "reexported_specs": state["reexported_specs"]}

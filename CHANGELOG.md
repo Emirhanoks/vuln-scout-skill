@@ -2,6 +2,18 @@
 
 All notable changes to `vuln-scout` (`Emirhanoks/vuln-scout-skill`) are documented in this file.
 
+## [4.4.0] - 2026-12-08
+
+### Added
+- **Full-Pipeline Blind Benchmark & Runbook Hardening**: Added reproducible precision labels (`docs/benchmarks/juice-shop-labels.json`), `--prepare-blind` marker-stripping and `--enriched` full-pipeline scoring to `tools/bench_juice_shop.py`, route-by-route AuthZ/ownership/passkey/KBA/EOL/LLM checklists to `SKILL.md` and `references/`, and verified 3 independent blind agent runs on OWASP Juice Shop (`23.3/33` mean recall = `70.7%`, `98.5%` confirmed precision; `docs/benchmarks/juice-shop-agent-runs.json`).
+- **6-Language Benchmark & Weekly Regression CI**: Added `docs/benchmarks/multilang-ground-truth.json`, `docs/benchmarks/multilang.md`, `tools/bench_multilang.py`, and `.github/workflows/benchmark-regression.yml` covering TypeScript (Juice Shop), JavaScript (NodeGoat), Python (PyGoat), Java (WebGoat), PHP (DVWA), and Go (GoVWA).
+- **Analysis Depth (`Phase 4`)**: Added cross-module JS/TS password-hash flow (`scanner_js_crossmodule.py`, `SEC-WEAK-PASSWORD-HASH`), optional zero-pip TypeScript compiler AST deep taint mode (`--deep-ast`, `scanner_ts_ast.py`), polyglot PHP/Java/Go/C# security rules + EOL container image detection (`INFRA-DOCKER-EOL-IMAGE` in `scanner_polyglot_rules.py`), and `needle` SSRF support.
+- **Deterministic Outputs, PR Commenter & OSV (`Phase 5`)**: Added `skills/vuln-scout/scripts/generate_report.py` (synchronized Markdown report), `tools/action_pr_comment.py` (idempotent PR summary comments via `comment-pr`), and `skills/vuln-scout/scripts/scanner_osv.py` (optional `--osv` / `osv-scan` batch CVE lookup).
+- **QA Scenarios 17–20**: Added tests for Phase 2 false-alarm & test-entropy guards, Phase 3 regression detection, Phase 4 cross-module/AST/polyglot/EOL rules, and Phase 5 report/PR-comment/OSV tooling.
+
+### Changed
+- **False-Alarm & Noise Reduction (`Phase 2`)**: Fixed `.innerHTML ===` comparisons, static HTML literal assignments, and multi-stage Dockerfile `FROM <alias>` false positives; downgraded local-file `yaml.load`, server-generated math `eval()`, MD5 file checksums, and distroless images to `Needs Verification`; suppressed test-file `SEC-HIGH-ENTROPY` by default (`--include-test-entropy` opts back in). Juice Shop deterministic recall rose from `14/33` to **`16/33` (`48.5%`)** and confirmed precision rose from `74.5%` to **`93.8%` (`45/48`)**.
+
 ## [4.3.0] - 2026-12-08
 
 ### Added

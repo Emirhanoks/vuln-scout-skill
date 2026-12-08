@@ -26,7 +26,19 @@ Before confirming any injection or XSS finding:
 | **Webhook Forgery** | CWE-345 | Payment/GitHub/Slack webhook endpoints skipping HMAC signature verification or timestamp replay window | `BLOCKER` |
 | **PII / Secret Leakage** | CWE-532, CWE-209 | Logging full `req.headers`, `req.body`, JWTs, passwords, or returning raw stack traces / SQL errors in HTTP 500 responses | `MAJOR` / `CRITICAL` |
 
-## 3. Severity Calibration Guide
+## 3. Route-by-Route Authorization, Ownership & Infrastructure Checklist
+
+When reviewing central routers (`server.ts`, `app.ts`, `urls.py`, `routes/*`) and frontend route tables (`*.routing.ts`, `router.tsx`), check **every** route and handler explicitly:
+
+1. **Unprotected or Commented-Out Middleware**: Check for commented-out auth/role guards (`// app.put('/api/...', isAuthorized())`) or routes registered before auth middleware.
+2. **Exposed Admin, Operational & Debug Endpoints**: Verify `/metrics`, `/admin`, `/administration`, `/score-board`, sandbox/Web3, and internal routes enforce server-side authentication and role checks (frontend-only route guards or hidden paths are insufficient).
+3. **Caller Ownership on Updates/Deletes**: Every `PUT`/`PATCH`/`DELETE` handler (`updateReview`, `updateOrder`, `changeProduct`, etc.) must assert `resource.authorId === req.user.id` or admin role inside the query/handler, not merely look up by `req.body.id`.
+4. **Auto-CRUD / ORM Hook Mass Assignment**: Inspect Finale/Epilogue/Sequelize/Prisma `create.send.before` or DTO hooks to ensure `role`, `isAdmin`, `deluxe`, or `balance` fields cannot be supplied by unprivileged callers.
+5. **WebAuthn / Passkey & Auth Helpers**: Check registration/login handlers for unauthenticated `publicKey` overwrite by user-supplied email/username and verify cryptographic signature/challenge validation (`verifyAuthenticationResponse`) before issuing session tokens.
+6. **Weak Password Hashing & Static Auth Data**: Trace password setters (`models/user*`) to the helper they call (e.g., `hash()` -> MD5/SHA-1) and check static auth seed YAML/JSON (`securityQuestions.*`, `users.*`) for low-entropy recovery questions or committed plaintext passwords.
+7. **EOL Container & Infrastructure Images**: Check `Dockerfile` and `docker-compose*.yml` for end-of-life base/database tags (e.g., `mongo:4.x`, `node:14/16`, `python:3.7`).
+
+## 4. Severity Calibration Guide
 
 - **`BLOCKER`**: Directly exploitable RCE, SQLi with untrusted input, auth bypass, live secret committed in repo, unverified payment webhook, or guaranteed data loss.
 - **`CRITICAL`**: IDOR/cross-tenant leak, stored/reflected XSS with user input, command injection, unsafe deserialization, missing TLS verification, mass assignment of privileged fields, financial race conditions.

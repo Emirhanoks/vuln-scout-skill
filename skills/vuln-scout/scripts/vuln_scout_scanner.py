@@ -31,7 +31,10 @@ from scanner_config import (
 )
 from scanner_py_crossmodule import drop_cross_module_uses
 from scanner_config import is_vendored_asset
+from scanner_js_crossmodule import analyze_js_cross_module, extract_js_crossmodule_meta
 from scanner_js_rules import drop_safe_yaml_load
+from scanner_osv import run_osv_scan
+from scanner_ts_ast import run_ts_deep_ast
 from scanner_graph_cpd import (
     analyze_graph_and_dead_code,
     detect_cpd_from_records,
@@ -179,6 +182,7 @@ def _scan_file_to_record(path: Path, rel: str) -> Optional[Dict[str, Any]]:
     reexported_specs.extend(ml_res["reexported_specs"])
 
     tok_sym = extract_tokens_and_symbols(rel, lang, text, py_pubs)
+    js_meta = extract_js_crossmodule_meta(text, is_t) if lang in {"JavaScript", "JavaScript (JSX)", "TypeScript", "TypeScript (TSX)"} else {}
     cpd_windows, cpd_norm = extract_cpd_windows(lines, lang, is_t)
     return {
         "rel_path": rel, "lang": lang, "is_test": is_t, "loc": loc,
@@ -189,6 +193,7 @@ def _scan_file_to_record(path: Path, rel: str) -> Optional[Dict[str, Any]]:
         "surface_info": detect_file_surfaces(rel, lang, text),
         "manifest": parse_manifest_record(rel, text),
         **tok_sym,
+        **js_meta,
     }
 
 
@@ -303,6 +308,26 @@ def _build_hotspots(all_findings: List[Dict[str, Any]], churn: Dict[str, int], a
     return sorted(rows, key=lambda h: h["risk_score"], reverse=True)[:15]
 
 
+def _run_optional_passes(
+    root: Path, records: List[Dict[str, Any]], is_single: bool, opts: Dict[str, Any], all_findings: List[Dict[str, Any]]
+) -> Tuple[List[Dict[str, Any]], Optional[Dict[str, Any]], Optional[Dict[str, Any]], int]:
+    deep_ast_meta = osv_meta = None
+    if not is_single:
+        all_findings.extend(analyze_js_cross_module(records))
+    if opts.get("deep_ast") and not is_single:
+        ast_hits, deep_ast_meta = run_ts_deep_ast(root, records, all_findings)
+        all_findings.extend(ast_hits)
+    if opts.get("osv") and not is_single:
+        osv_hits, osv_meta = run_osv_scan(root, records)
+        all_findings.extend(osv_hits)
+    suppressed = 0
+    if not opts.get("include_test_entropy", False):
+        kept = [f for f in all_findings if not (f["rule_id"] == "SEC-HIGH-ENTROPY" and is_test_path(f["file"]))]
+        suppressed = len(all_findings) - len(kept)
+        all_findings = kept
+    return all_findings, deep_ast_meta, osv_meta, suppressed
+
+
 def scan_repository(
     target: Path,
     max_findings: int = 300,
@@ -329,6 +354,7 @@ def scan_repository(
     if not is_single:
         g_hits, cycles = analyze_graph_and_dead_code(records)
         all_findings.extend(g_hits)
+    all_findings, deep_ast_meta, osv_meta, suppressed_test_entropy = _run_optional_passes(root, records, is_single, opts, all_findings)
     if opts.get("git_base") and not is_single:
         all_findings = _apply_git_base_filter(root, str(opts["git_base"]), all_findings)
 
@@ -346,12 +372,17 @@ def scan_repository(
         "total_findings": len(all_findings), "findings_returned": min(len(all_findings), max_findings),
         "severity_counts": {k: sum(1 for f in all_findings if f["severity"] == k) for k in ("BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO")},
         "category_counts": {k: sum(1 for f in all_findings if f["category"] == k) for k in ("SECURITY", "BUG", "DEAD_CODE", "CODE_SMELL")},
-        "circular_dependencies": len(cycles), **compute_grades_and_gate(all_findings, total_code_loc, dup_pct),
+        "circular_dependencies": len(cycles), "test_entropy_suppressed": suppressed_test_entropy,
+        **compute_grades_and_gate(all_findings, total_code_loc, dup_pct),
     }
     if test_files == 0:
         summary["test_suite_note"] = "No test files detected in scanned scope; verify test health in Stage 2."
     if baseline_diff is not None:
         summary["baseline_diff"] = baseline_diff
+    if deep_ast_meta is not None:
+        summary["deep_ast"] = deep_ast_meta
+    if osv_meta is not None:
+        summary["osv"] = osv_meta
 
     return {
         "project_name": target.name, "target_path": str(target), "scan_duration_sec": round(time.time() - t0, 3),
@@ -393,6 +424,9 @@ def main() -> int:
     parser.add_argument("--baseline", default="", help="Previous audit JSON to compute new/resolved diff")
     parser.add_argument("--no-gitignore", action="store_true", help="Do not auto-exclude directories listed in root .gitignore")
     parser.add_argument("--include-clutter", action="store_true", help="Include nested duplicate backup/clutter directories in scan")
+    parser.add_argument("--include-test-entropy", action="store_true", help="Include high-entropy secret findings inside test files")
+    parser.add_argument("--deep-ast", action="store_true", help="Run optional Node/TypeScript AST taint pass when available")
+    parser.add_argument("--osv", action="store_true", help="Query api.osv.dev for pinned manifest dependency CVEs")
     args = parser.parse_args()
 
     target = Path(args.target)
@@ -405,6 +439,9 @@ def main() -> int:
         "baseline": args.baseline or None,
         "no_gitignore": args.no_gitignore,
         "include_clutter": args.include_clutter,
+        "include_test_entropy": args.include_test_entropy,
+        "deep_ast": args.deep_ast,
+        "osv": args.osv,
     }
     result = scan_repository(target, max_findings=args.max_findings, opts=opts)
     if args.json_out:

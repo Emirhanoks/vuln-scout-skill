@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extra JS/TS line rules added after measuring recall against OWASP Juice Shop's own vulnerability markers."""
+"""Extra JS/TS line rules and source-constancy confidence refinement."""
 
 from __future__ import annotations
 
@@ -33,13 +33,49 @@ EXTRA_SAST_CHECKS: List[Tuple[str, Pattern[str], str, str, str, str, str]] = [
      "Coerce to the expected type (String(id) / ObjectId) or validate with a schema before querying.", "CWE-943", "A03:2021-Injection"),
 ]
 
-
 _MAJOR_RE = re.compile(r"(\d+)")
+_STATIC_HTML_ASSIGN_RE = re.compile(r"""\.(?:innerHTML|outerHTML)\s*=\s*(?:'[^'\\\n]*'|"[^"\\\n]*")\s*;?\s*(?://.*)?$""")
+_LOCAL_FILE_RE = re.compile(r"""\b(?:fs\.)?readFile(?:Sync)?\s*\(""")
+_UNTRUSTED_HINT_RE = re.compile(r"""(?i)\b(?:req\.|request\.|body|query|params|user|input|upload|multipart|payload|cookie|header)""")
+_MATH_RAND_RE = re.compile(r"""\bMath\.(?:random|floor|ceil|round)\s*\(""")
+_CHECKSUM_HINT_RE = re.compile(r"""(?i)(?:\.md5|\.sha1|checksum|digest\s*\(\s*['"]hex['"]\s*\).*\.md5|readFile)""")
+_CRED_HINT_RE = re.compile(r"""(?i)\b(?:password|passwd|pwd|secret|token|auth|session)\b""")
 
 
 def _major(spec: str) -> int:
     m = _MAJOR_RE.search(spec or "")
     return int(m.group(1)) if m else 0
+
+
+def is_static_html_literal(raw: str) -> bool:
+    """True when .innerHTML/.outerHTML assigns a pure constant string literal with no concatenation."""
+    return bool(_STATIC_HTML_ASSIGN_RE.search(raw))
+
+
+def _window_text(lines: List[str], line_no: int, before: int = 8, after: int = 3) -> str:
+    lo = max(0, line_no - 1 - before)
+    hi = min(len(lines), line_no + after)
+    return "\n".join(lines[lo:hi])
+
+
+def _is_local_source_finding(rule_id: str, ev: str, win: str) -> bool:
+    if rule_id == "SEC-CODE-EXEC" and "yaml.load" in ev:
+        return bool(_LOCAL_FILE_RE.search(win)) and not bool(re.search(r"""\b(?:req\.|request\.|body|upload|multipart)""", win))
+    if rule_id == "SEC-CODE-EXEC" and "eval(" in ev:
+        return bool(_MATH_RAND_RE.search(win)) and not bool(_UNTRUSTED_HINT_RE.search(win))
+    if rule_id == "SEC-WEAK-HASH":
+        return bool(_CHECKSUM_HINT_RE.search(win)) and not bool(_CRED_HINT_RE.search(win))
+    return False
+
+
+def refine_js_finding_confidence(lines: List[str], findings: List[Dict[str, Any]]) -> None:
+    """Downgrade findings whose sink input is visibly a local repo file, constant math, or file checksum."""
+    for f in findings:
+        if f.get("confidence") != "High":
+            continue
+        win = _window_text(lines, int(f.get("line") or 1))
+        if _is_local_source_finding(str(f.get("rule_id") or ""), str(f.get("evidence") or ""), win):
+            f["confidence"] = "Needs Verification"
 
 
 def drop_safe_yaml_load(records: List[Dict[str, Any]], findings: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

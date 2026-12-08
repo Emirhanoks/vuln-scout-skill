@@ -8,11 +8,19 @@ command -v "$py" >/dev/null 2>&1 || py=python
 scan_args=("$VS_SCRIPTS/vuln_scout_scanner.py" "$VS_PATH" --json-out "$VS_JSON" --max-findings 5000)
 [ -n "${VS_EXCLUDE:-}" ] && scan_args+=(--exclude "$VS_EXCLUDE")
 [ -n "${VS_GIT_BASE:-}" ] && scan_args+=(--git-base "$VS_GIT_BASE")
+[ "${VS_OSV:-false}" = "true" ] && scan_args+=(--osv)
+[ "${VS_DEEP_AST:-false}" = "true" ] && scan_args+=(--deep-ast)
 
 "$py" -B "${scan_args[@]}"
 "$py" -B "$VS_SCRIPTS/validate_and_export.py" --input "$VS_JSON" --repo-root "$VS_PATH" --sync-summary --sarif-out "$VS_SARIF"
 if [ -n "${VS_DASHBOARD:-}" ]; then
   "$py" -B "$VS_SCRIPTS/generate_dashboard.py" --input "$VS_JSON" --output "$VS_DASHBOARD"
+fi
+if [ -n "${VS_REPORT:-}" ]; then
+  "$py" -B "$VS_SCRIPTS/generate_report.py" --input "$VS_JSON" --output "$VS_REPORT"
+fi
+if [ "${VS_COMMENT_PR:-false}" = "true" ] && [ -n "${VS_ACTION_ROOT:-}" ]; then
+  "$py" -B "$VS_ACTION_ROOT/tools/action_pr_comment.py" --input "$VS_JSON"
 fi
 
 summary_field() {

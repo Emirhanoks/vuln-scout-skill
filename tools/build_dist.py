@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import argparse
+import shutil
 import sys
 import zipfile
 from pathlib import Path
@@ -30,6 +32,25 @@ def build() -> Path:
     return OUT
 
 
-if __name__ == "__main__":
+def sync_global_mirror() -> Path:
+    """Mirror skills/vuln-scout/ into ~/.claude/skills/vuln-scout/."""
+    dest = Path.home() / ".claude" / "skills" / "vuln-scout"
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(SKILL_DIR, dest, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    return dest
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build dist/vuln-scout.zip")
+    parser.add_argument("--sync-global", action="store_true", help="Also sync ~/.claude/skills/vuln-scout")
+    args = parser.parse_args()
     print(f"Wrote {build().relative_to(REPO_ROOT)}")
-    sys.exit(0)
+    if args.sync_global:
+        print(f"Synced {sync_global_mirror()}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

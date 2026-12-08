@@ -15,7 +15,7 @@ Sunucu yok, Docker yok, `pip install` yok. Her bulgu size gösterilmeden önce g
 [English](README.md) · **Türkçe** · [Ürün sitesi](https://emirhanoks.github.io/vuln-scout-skill/) · [Sürüm notları](CHANGELOG.md)
 
 [![QA & Self-Audit CI](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Emirhanoks/vuln-scout-skill/actions/workflows/ci.yml)
-[![Sürüm](https://img.shields.io/badge/sürüm-v4.3.0-2563eb?style=flat-square)](CHANGELOG.md)
+[![Sürüm](https://img.shields.io/badge/sürüm-v4.4.0-2563eb?style=flat-square)](CHANGELOG.md)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-059669?style=flat-square)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B%20yalnızca%20stdlib-1e293b?style=flat-square)](#nasıl-çalışır)
 [![SARIF 2.1.0](https://img.shields.io/badge/çıktı-SARIF%202.1.0-0284c7?style=flat-square)](#cida-kullanım-github-action)
@@ -168,6 +168,11 @@ Bulgular reponun Security sekmesinde ve pull request'lerde satır notu olarak g�
 | `git-base` | | Yalnızca bir referansa göre değişen dosyalar, örn. pull request için `origin/main` |
 | `sarif-file` | `vuln-scout.sarif` | SARIF 2.1.0 çıktısı |
 | `dashboard-file` | | Çevrimdışı HTML panoyu da yaz |
+| `report-file` | | Panoyla birebir uyumlu deterministik Markdown raporu da yaz |
+| `osv-scan` | `false` | Sabitlenmiş bağımlılık sürümlerini `api.osv.dev` üzerinden sorgula (`--osv`) |
+| `deep-ast` | `false` | Node ve TypeScript varsa isteğe bağlı TS AST taint geçişini çalıştır (`--deep-ast`) |
+| `comment-pr` | `false` | Pull request üzerine özet yorumu ekle veya güncelle |
+| `github-token` | | `comment-pr: true` iken yorum göndermek için kullanılan token |
 
 Çıktılar: `quality-gate`, `total-findings`, `blocker`, `critical`, `sarif-file`.
 
@@ -180,13 +185,16 @@ python skills/vuln-scout/scripts/vuln_scout_scanner.py <yol> \
   --json-out audit.json --md-out VULN_SCOUT_RAW.md \
   [--git-base origin/main]          # yalnızca bir referansa göre değişen dosyalar
   [--baseline onceki_audit.json]    # yeni ve kapanan bulguları raporlar
+  [--osv] [--deep-ast] [--include-test-entropy] \
   [--exclude "vendor/**,generated/**"] [--no-gitignore] [--include-clutter]
 
 # Her dosya:satır'ı doğrula, notları yeniden hesapla, SARIF üret
 python skills/vuln-scout/scripts/validate_and_export.py \
   --input audit.json --repo-root <yol> --sync-summary --sarif-out VULN_SCOUT.sarif
 
-# Çevrimdışı HTML pano
+# Deterministik Markdown raporu ve çevrimdışı HTML pano (aynı eşitlenmiş JSON'dan)
+python skills/vuln-scout/scripts/generate_report.py \
+  --input audit.json --output VULN_SCOUT_REPORT.md
 python skills/vuln-scout/scripts/generate_dashboard.py \
   --input audit.json --output VULN_SCOUT_DASHBOARD.html
 ```
@@ -207,7 +215,21 @@ Python 3.13, yalnızca standart kütüphane, yalnızca deterministik aşama (aja
 | [pallets/flask](https://github.com/pallets/flask) 3.0.3 | 223 | 25.051 | 0,6 sn | v4.0.0'a göre %21 daha az aday (kütüphane yanlış pozitif düzeltmeleri) |
 | [psf/requests](https://github.com/psf/requests) 2.32.3 | 84 | 10.843 | 0,3 sn | v4.0.0'a göre %32 daha az aday; test TLS sertifikaları artık kritik sayılmıyor |
 | [expressjs/express](https://github.com/expressjs/express) | 216 | 20.666 | 0,4 sn | Kalite kapısı geçti |
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 1.201 | 194.526 | 5,1 sn | Bakımcıların işaretlediği 33 açığın 14'ü ajan incelemesinden önce bulundu; 53 güvenlik bulgusunun 39'u gerçek ([ayrıntılı yazı, İngilizce](docs/benchmarks/juice-shop.md)) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(deterministik)* | 1.201 | 194.526 | 4,4 sn | İşaretli 33 açıktan **16'sı (%48,5)** deterministik aşamada bulundu; onaylı uygulama bulgularının **45/48'i (%93,8)** gerçek; test entropisi varsayılan olarak ayrıştırıldı ([ayrıntılar](docs/benchmarks/juice-shop.md)) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(tam 6 aşamalı skill)* | 1.201 | 194.526 | — | 3 bağımsız kör ajan koşusunda ortalama **23,3/33 (%70,7, aralık 23–24)** bulma oranı ve **%98,5** onaylı isabet ([ayrıntılar](docs/benchmarks/juice-shop.md)) |
+
+### Dil Bazlı Çoklu Kıyaslama (Multi-Language Benchmark)
+
+6 kasıtlı açıklı proje üzerinde doğrulandı ([`docs/benchmarks/multilang.md`](docs/benchmarks/multilang.md)) ve her hafta [`.github/workflows/benchmark-regression.yml`](.github/workflows/benchmark-regression.yml) ile regresyon kontrolü yapılır:
+
+| Dil | Kıyaslama Projesi | Bulunan | Toplam | Bulma Oranı |
+| :--- | :--- | ---: | ---: | ---: |
+| TypeScript | [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) *(deterministik / tam skill)* | 16 / 23,3 | 33 | %48,5 / %70,7 |
+| JavaScript | [OWASP NodeGoat](https://github.com/OWASP/NodeGoat) | 5 | 5 | %100,0 |
+| Python | [PyGoat](https://github.com/adeyosemanputra/pygoat) | 7 | 8 | %87,5 |
+| Java | [OWASP WebGoat](https://github.com/WebGoat/WebGoat) | 10 | 10 | %100,0 |
+| PHP | [DVWA](https://github.com/digininja/DVWA) | 7 | 7 | %100,0 |
+| Go | [GoVWA](https://github.com/0c34/govwa) | 6 | 6 | %100,0 |
 
 ---
 

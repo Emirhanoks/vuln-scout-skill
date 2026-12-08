@@ -90,10 +90,10 @@ Run only checks the project already configures (mark missing tools `Not Configur
 
 Read `references/security-sast-matrix.md` and `references/quality-deadcode-architecture.md` always; read `references/ai-llm-and-sharp-edges.md` when the target calls an LLM/AI SDK, builds prompts, or exposes agent tools.
 
-Work through `coverage_ledger` units (`HIGH` required, `MEDIUM` in `--deep`, `LOW` optional; use parallel read-only subagents for large monorepos). After reviewing a unit, set `"review_status": "reviewed"` on that entry inside `coverage_ledger` in the enriched JSON:
-1. **Security, AuthZ & Sharp-Edges**: IDOR/BOLA, missing function-level authZ, mass assignment, fail-open env secret defaults, SSRF, JWT/OAuth/webhook replay flaws, race conditions (TOCTOU), and AI/LLM prompt injection / tool poisoning / RAG tenant bleed.
+Work through `coverage_ledger` units (`HIGH` required, `MEDIUM` in `--deep`, `LOW` optional; use parallel read-only subagents for large monorepos) and apply the route-by-route & config checklists from `references/security-sast-matrix.md` §3 and `references/ai-llm-and-sharp-edges.md`. Specifically inspect: (a) central server/router wiring files & frontend routing tables for missing/commented-out auth middleware, exposed admin/metrics/sandbox routes, and auto-CRUD mass assignment, (b) `HIGH`-risk auth, passkey, payment, review/update ownership, and AI/LLM tool-schema units, and (c) `docker-compose*.yml` for EOL images and static auth/KBA seed files. After reviewing a unit, set `"review_status": "reviewed"` on that entry inside `coverage_ledger` in the enriched JSON:
+1. **Security, AuthZ & Sharp-Edges**: IDOR/BOLA, missing function-level authZ (including commented-out middleware or client-only guards), missing caller ownership on updates, WebAuthn/passkey overwrite or missing signature verification, mass assignment, fail-open env secret defaults, SSRF, JWT/OAuth/webhook replay flaws, race conditions (TOCTOU), EOL container images, guessable static security questions, and AI/LLM prompt injection / tool schema bypass / RAG tenant bleed.
 2. **Reliability, Concurrency & Architecture**: Unhandled async rejections, missing DB transactions/idempotency, circular module dependencies (`ARCH-CIRCULAR-DEP`), N+1 queries, memory/handle leaks, missing timeouts/graceful shutdown.
-3. **4-Gate Refuter (`fp-check`)**: Attempt to disprove every `BLOCKER`/`CRITICAL` lead (reachability, attacker control, upstream sanitizer/guard, exact `file:line`). Set `"verdict"` on the scanner finding itself to `confirmed`, `needs_verification`, or `rejected_fp` (leave the scanner's `confidence` field as is; `verdict` is what counts). Issues the scanner missed go into `semantic_findings` with their own `verdict`.
+3. **4-Gate Refuter (`fp-check`)**: Attempt to disprove every `BLOCKER`/`CRITICAL` lead (reachability, attacker control, upstream sanitizer/guard, exact `file:line`). Set `"verdict"` on the scanner finding itself to `confirmed`, `needs_verification` (when source is a constant/local repo file, e.g. `yaml.load` on `./swagger.yml`, server-generated math `eval`, or file-checksum MD5), or `rejected_fp` (leave the scanner's `confidence` field as is; `verdict` is what counts). Issues the scanner missed go into `semantic_findings` with `"verdict": "confirmed"` and exact `file:line`.
 
 ### Stage 4: Dead Code & Barrel Exemption Verification
 
@@ -117,7 +117,8 @@ Consult `references/improvement-roadmap-template.md`. Synthesize concrete, codeb
 
 ```bash
 <py> -B <skill-dir>/scripts/generate_dashboard.py --input <out>/enriched.json --output <out>/VULN_SCOUT_DASHBOARD.html
+<py> -B <skill-dir>/scripts/generate_report.py --input <out>/enriched.json --output <out>/VULN_SCOUT_REPORT.md
 ```
 
-   Write `<out>/VULN_SCOUT_REPORT.md` yourself from the Markdown template in `references/improvement-roadmap-template.md`, taking every count and grade from the synced `summary` in `<out>/enriched.json` so the report and dashboard agree.
+   `generate_report.py` reads the exact synced `summary` and findings from `<out>/enriched.json` so every count and grade in `VULN_SCOUT_REPORT.md` matches `VULN_SCOUT_DASHBOARD.html` 1-for-1.
 4. Confirm `<target>` is unchanged (compare with `<out>/snapshot_before.txt`), deliver the structured report in the user's language with the list of produced file paths, and offer to implement the highest-priority batch (`BLOCKER`/`CRITICAL` fixes, `Confirmed Dead` cleanup, or `Quick Wins`).

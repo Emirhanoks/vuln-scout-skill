@@ -1,0 +1,37 @@
+name: Multi-Language Benchmark Regression
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: 6-Language Recall & Regression Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Clone pinned benchmark repositories
+        run: |
+          mkdir -p "$RUNNER_TEMP/bench"
+          python -B -c '
+          import json, subprocess, pathlib
+          gt = json.loads(pathlib.Path("docs/benchmarks/multilang-ground-truth.json").read_text(encoding="utf-8"))
+          bench = pathlib.Path(r"'"$RUNNER_TEMP"'") / "bench"
+          for p in gt["projects"]:
+              dst = bench / p["id"]
+              subprocess.run(["git", "clone", "--depth", "1", p["repo"], str(dst)], check=True)
+          '
+
+      - name: Run multi-language regression suite
+        run: python -B tools/bench_multilang.py "$RUNNER_TEMP/bench" --check-regression --summary-out "$GITHUB_STEP_SUMMARY"

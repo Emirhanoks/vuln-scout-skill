@@ -37,7 +37,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Run 16-scenario QA & self-audit suite
+      - name: Run 20-scenario QA & self-audit suite
         run: python -B tests/run_qa_suite.py
 
   action-self-test:
@@ -97,7 +97,15 @@ jobs:
           sarif-file: ${{ runner.temp }}/vuln-scout.sarif
           json-file: ${{ runner.temp }}/vuln-scout.json
           dashboard-file: ${{ runner.temp }}/vuln-scout-dashboard.html
+          report-file: ${{ runner.temp }}/vuln-scout-report.md
           fail-on: gate
+
+      - name: Verify PR comment & report outputs
+        shell: bash
+        run: |
+          test -f "${{ runner.temp }}/vuln-scout-report.md"
+          python3 tools/action_pr_comment.py --input "${{ runner.temp }}/vuln-scout.json" --render-only "${{ runner.temp }}/pr-comment.md"
+          grep -q "vuln-scout-pr-comment" "${{ runner.temp }}/pr-comment.md"
 
       - name: Upload SARIF to GitHub code scanning
         if: always() && github.event_name != 'pull_request'

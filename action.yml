@@ -22,12 +22,32 @@ inputs:
     description: Optional path for the offline HTML dashboard. Leave empty to skip.
     required: false
     default: ""
+  report-file:
+    description: Optional path for the deterministic Markdown report. Leave empty to skip.
+    required: false
+    default: ""
   exclude:
     description: Comma-separated glob patterns to skip, for example "vendor/**,generated/**".
     required: false
     default: ""
   git-base:
     description: Only report findings in files changed against this ref, for example origin/main.
+    required: false
+    default: ""
+  osv-scan:
+    description: Query api.osv.dev for pinned dependency vulnerabilities ("true" or "false").
+    required: false
+    default: "false"
+  deep-ast:
+    description: Run optional Node/TypeScript AST taint pass when Node and TypeScript are available ("true" or "false").
+    required: false
+    default: "false"
+  comment-pr:
+    description: Post or update a summary comment on pull requests ("true" or "false").
+    required: false
+    default: "false"
+  github-token:
+    description: GitHub token used to post pull request comments when comment-pr is true.
     required: false
     default: ""
   fail-on:
@@ -62,13 +82,19 @@ runs:
     - id: scan
       shell: bash
       env:
+        VS_ACTION_ROOT: ${{ github.action_path }}
         VS_SCRIPTS: ${{ github.action_path }}/skills/vuln-scout/scripts
         VS_PATH: ${{ inputs.path }}
         VS_SARIF: ${{ inputs.sarif-file }}
         VS_JSON: ${{ inputs.json-file }}
         VS_DASHBOARD: ${{ inputs.dashboard-file }}
+        VS_REPORT: ${{ inputs.report-file }}
         VS_EXCLUDE: ${{ inputs.exclude }}
         VS_GIT_BASE: ${{ inputs.git-base }}
+        VS_OSV: ${{ inputs.osv-scan }}
+        VS_DEEP_AST: ${{ inputs.deep-ast }}
+        VS_COMMENT_PR: ${{ inputs.comment-pr }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
         VS_FAIL_ON: ${{ inputs.fail-on }}
         VS_PY: ${{ inputs.python }}
       run: bash "${{ github.action_path }}/tools/action_run.sh"

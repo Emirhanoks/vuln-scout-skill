@@ -12,6 +12,7 @@ Synthesizes modern AI/Agentic security checks (OWASP LLM Top 10:2025), Trail of 
 - **LLM06 — Excessive Agency & MCP / Tool Poisoning:**
   - Tool/function-calling handlers executing destructive actions (file writes, DB mutations, payments, emails, HTTP requests) without strict parameter schema validation, allowlists, or human confirmation.
   - Missing tenant/session isolation in tool execution (model chooses `user_id` or `tenant_id` from prompt instead of server auth context).
+  - **Prompt-Only Numeric/Policy Limits**: Tool parameter schemas (Zod/Pydantic/JSON Schema) stating limits only in `.describe("... maximum 10 ...")` prose instead of enforcing `.min(...)`/`.max(...)` in the schema and handler code.
 - **RAG Tenant Bleed & Token/Spend Exhaustion:**
   - Vector DB similarity searches missing mandatory `tenant_id` / `org_id` metadata filters.
   - Public or weakly authenticated LLM endpoints lacking `max_tokens`, rate limits, or per-user spend caps.
