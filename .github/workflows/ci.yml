@@ -12,10 +12,22 @@ permissions:
 
 jobs:
   qa-suite:
-    runs-on: ubuntu-latest
+    name: QA suite (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        os: [ubuntu-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - os: ubuntu-22.04
+            python-version: "3.8"
+          - os: ubuntu-22.04
+            python-version: "3.9"
+          - os: windows-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.12"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,5 +37,5 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Run 13-Scenario QA & Self-Audit Suite
+      - name: Run 15-scenario QA & self-audit suite
         run: python -B tests/run_qa_suite.py

@@ -1,0 +1,8 @@
+# Keep LF in the repository and in checkouts on every OS, so Windows clones
+# do not show every file as modified and the ZIP parity check stays stable.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.zip binary
+*.sarif text eol=lf
