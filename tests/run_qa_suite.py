@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""14-Scenario QA, Taint, Tarjan SCC, Scale, Regressions, SARIF, Corporate UI & Self-Audit Suite for vuln-scout."""
+"""15-Scenario QA, Taint, Tarjan SCC, Scale, Regressions, SARIF, Corporate UI & Self-Audit Suite for vuln-scout."""
 
 from __future__ import annotations
 
@@ -574,6 +574,39 @@ def test_scenario_14_python_app_rules(tmp_root: Path) -> None:
     print(f"SCENARIO 14 PASS: Python app rules OK ({len(hits)} findings)")
 
 
+def test_scenario_15_js_realworld_guards(tmp_root: Path) -> None:
+    """False-positive guards found on taxonomy (Next.js), nestjs-realworld and OWASP juice-shop."""
+    s15 = tmp_root / "s15_next"
+    for d in ("app/api/users", "lib", "components", "public/vendor", "scripts"):
+        (s15 / d).mkdir(parents=True, exist_ok=True)
+    (s15 / "tsconfig.json").write_text(
+        '{\n  // Next.js defaults\n  "compilerOptions": {\n    "baseUrl": ".",\n'
+        '    "paths": { "@/*": ["./*"], }, /* trailing comma */\n  },\n}\n', encoding="utf-8")
+    (s15 / "package.json").write_text(json.dumps({
+        "name": "s15", "dependencies": {"next": "14.0.0", "sharp": "0.33.0", "@nestjs/core": "10.0.0", "rxjs": "7.0.0", "left-pad": "1.3.0"},
+    }), encoding="utf-8")
+    (s15 / "lib" / "db.ts").write_text("export const db = { query: async () => [] };\n", encoding="utf-8")
+    (s15 / "components" / "nav.tsx").write_text("export function Nav() { return null; }\n", encoding="utf-8")
+    (s15 / "app" / "api" / "users" / "route.ts").write_text(
+        'import { db } from "@/lib/db";\nimport { Nav } from "components/nav";\n'
+        "export async function GET() { Nav(); return Response.json(await db.query()); }\n", encoding="utf-8")
+    (s15 / "README.md").write_text('DATABASE_URL="mysql://USER:PASSWORD@HOST:3306/DATABASE"\n', encoding="utf-8")
+    banner = "/**\n * @author someone / http://example.com\n */\n"
+    (s15 / "public" / "vendor" / "big.js").write_text(banner + "el.innerHTML = location.hash;\n" * 2100, encoding="utf-8")
+    (s15 / "scripts" / "legacy.py").write_text("print 'hello'\n", encoding="utf-8")
+    r = run_scan(s15, tmp_root, "s15")
+    hits = {(f["rule_id"], f["file"]) for f in r["findings"]}
+    msgs = " | ".join(f["message"] for f in r["findings"])
+    assert ("DEAD-ORPHAN-FILE", "lib/db.ts") not in hits, f"tsconfig @/ alias not resolved: {msgs}"
+    assert ("DEAD-ORPHAN-FILE", "components/nav.tsx") not in hits, f"tsconfig baseUrl import not resolved: {msgs}"
+    assert "'sharp'" not in msgs and "'rxjs'" not in msgs, "implicit peer dependency flagged as unused"
+    assert "'left-pad'" in msgs, "genuinely unused dependency must still be reported"
+    assert ("SEC-DB-URI", "README.md") not in hits, "placeholder USER:PASSWORD URI flagged as secret"
+    assert not any(fp == "public/vendor/big.js" for _, fp in hits), "vendored third-party bundle must be skipped"
+    assert ("PY-LEGACY-PY2", "scripts/legacy.py") in hits and not any(rid == "PY-SYNTAX" for rid, _ in hits), msgs
+    print(f"SCENARIO 15 PASS: JS/TS real-world guards OK ({len(hits)} findings)")
+
+
 def main() -> int:
     tmp_root = Path(tempfile.gettempdir()) / "vuln_scout_qa_v4"
     _force_rmtree(tmp_root)
@@ -591,7 +624,8 @@ def main() -> int:
         test_scenario_12_brand_consistency_and_corporate_ui(tmp_root)
         test_scenario_13_python_library_false_positive_guards(tmp_root)
         test_scenario_14_python_app_rules(tmp_root)
-        print("ALL 14 QA SCENARIOS PASSED 100%!")
+        test_scenario_15_js_realworld_guards(tmp_root)
+        print("ALL 15 QA SCENARIOS PASSED 100%!")
     finally:
         _force_rmtree(tmp_root)
     return 0

@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Tuple
+import re
+from typing import Any, Dict, List, Optional, Tuple
 
 IGNORE_DIRS = {
     ".git",
@@ -237,6 +238,16 @@ EXEMPT_DEPS = {
     "lxml",
 }
 
+# Packages loaded by another dependency at runtime, never imported by app code directly.
+IMPLICIT_PEER_DEPS = {
+    "sharp": ("next",),
+    "rxjs": ("@nestjs/core", "@nestjs/common"),
+    "reflect-metadata": ("@nestjs/core", "typeorm", "type-graphql", "inversify"),
+    "nodemailer": ("next-auth", "@auth/core"),
+    "react-dom": ("react", "next"),
+    "eslint-config-next": ("next",),
+}
+
 PYPI_IMPORT_ALIASES = {
     "pyyaml": "yaml",
     "pillow": "pil",
@@ -306,6 +317,25 @@ def is_test_path(rel_path: str) -> bool:
         or "_test." in name
         or "tests." in name
     )
+
+
+VENDOR_DIR_PARTS = {"vendor", "vendors", "third_party", "third-party", "thirdparty", "assets", "static", "public", "lib-external"}
+VENDOR_BANNER_RE = re.compile(r"(?:@license|@author|\(c\)|copyright|@version\s+\d|^/\*!)", re.IGNORECASE)
+
+
+def is_vendored_asset(rel_path: str, lang: str, lines: List[str]) -> bool:
+    """Minified or copied-in third-party JS/CSS bundles that no one in the repo maintains."""
+    if not lang.startswith(("JavaScript", "CSS")):
+        return False
+    norm = rel_path.replace("\\", "/").lower()
+    name = norm.rsplit("/", 1)[-1]
+    if name.endswith((".min.js", ".min.css", ".bundle.js", "-bundle.js")):
+        return True
+    head = lines[:40]
+    if head and max(len(x) for x in head) > 1000:
+        return True
+    in_vendor_dir = bool(set(norm.split("/")[:-1]) & VENDOR_DIR_PARTS)
+    return in_vendor_dir and len(lines) > 2000 and any(VENDOR_BANNER_RE.search(x) for x in head)
 
 
 def is_mock_value(val: str) -> bool:

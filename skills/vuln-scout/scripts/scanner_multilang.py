@@ -149,9 +149,15 @@ def analyze_brace_functions(rel_path: str, lines: List[str], is_test: bool) -> T
     return findings, metrics
 
 
+_PLACEHOLDER_CRED_RE = re.compile(r"^(?:[A-Z][A-Z0-9_]{2,}|password|passwd|pass|pwd|secret|changeme|your[_-]?password)$")
+
+
 def _is_env_or_mock_db_uri(raw: str) -> bool:
     dm = DB_URI_CRED_RE.search(raw)
-    return bool(dm and (ENV_PLACEHOLDER_RE.search(dm.group(2)) or is_mock_value(dm.group(2))))
+    if not dm:
+        return False
+    pwd = dm.group(2)
+    return bool(ENV_PLACEHOLDER_RE.search(pwd) or is_mock_value(pwd) or _PLACEHOLDER_CRED_RE.match(pwd))
 
 
 def _known_secret_hits(rel_path: str, idx: int, raw: str, is_test: bool) -> List[Dict[str, Any]]:

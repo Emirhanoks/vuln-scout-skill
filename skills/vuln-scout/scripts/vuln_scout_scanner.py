@@ -30,6 +30,7 @@ from scanner_config import (
     make_finding,
 )
 from scanner_py_crossmodule import drop_cross_module_uses
+from scanner_config import is_vendored_asset
 from scanner_graph_cpd import (
     analyze_graph_and_dead_code,
     detect_cpd_from_records,
@@ -93,7 +94,7 @@ def _frameworks_for_record(rec: Dict[str, Any]) -> Set[str]:
     rel, man = rec["rel_path"], rec.get("manifest")
     if man and man["kind"] == "npm":
         found.update(NPM_FRAMEWORK_MAP[d] for d in man["deps"] if d in NPM_FRAMEWORK_MAP)
-    elif man:
+    elif man and man["kind"] in ("pip_req", "pyproject"):
         dep_blob = " ".join(p.lower() for _, p in man["deps"])
         found.update(label for key, label in PY_FRAMEWORK_MAP if key in dep_blob)
     if rel == "go.mod":
@@ -141,6 +142,8 @@ def _scan_file_to_record(path: Path, rel: str) -> Optional[Dict[str, Any]]:
     text = raw.decode("utf-8", errors="replace")
     lines = text.splitlines()
     lang = detect_language(path)
+    if is_vendored_asset(rel, lang, lines):
+        return None
     loc = count_loc(lines, lang)
     is_t = is_test_path(rel)
 

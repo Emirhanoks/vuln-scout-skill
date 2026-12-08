@@ -470,15 +470,26 @@ class _PythonModuleVisitor(ast.NodeVisitor):
         self._record_func(node, is_top_level=False)
 
 
+def _syntax_finding(rel_path: str, source: str, exc: SyntaxError, is_test: bool) -> Dict[str, Any]:
+    loc = (rel_path, exc.lineno or 1)
+    py2 = "Missing parentheses in call to" in (exc.msg or "") or re.search(r"^\s*print\s+[^(=\s]", source, re.MULTILINE)
+    if py2:
+        return make_finding("PY-LEGACY-PY2", "MINOR" if is_test else "MAJOR", "BUG", loc, {
+            "message": "Python 2 only syntax; this file cannot run on Python 3.",
+            "remediation": "Port it to Python 3 (e.g. print() calls) or delete it if it is no longer used.",
+        })
+    return make_finding("PY-SYNTAX", "BLOCKER", "BUG", loc, {
+        "message": f"Python syntax error: {exc.msg}",
+        "remediation": "Fix the syntax error before running or deploying this module.",
+    })
+
+
 def analyze_python_ast(rel_path: str, source: str, is_test: bool) -> Dict[str, Any]:
     """Run Python AST checks and return findings, metrics, and import/export metadata."""
     try:
         tree = ast.parse(source, filename=rel_path)
     except SyntaxError as exc:
-        err = make_finding("PY-SYNTAX", "BLOCKER", "BUG", (rel_path, exc.lineno or 1), {
-            "message": f"Python syntax error: {exc.msg}",
-            "remediation": "Fix the syntax error before running or deploying this module.",
-        })
+        err = _syntax_finding(rel_path, source, exc, is_test)
         return {"findings": [err], "func_metrics": [], "public_defs": [], "has_entrypoint": False, "imported_specs": [], "reexported_specs": [], "from_import_names": []}
 
     lines = source.splitlines()

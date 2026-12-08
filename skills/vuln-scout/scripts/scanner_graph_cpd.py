@@ -14,8 +14,12 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from scanner_config import (
     CODE_LANGS, EXEMPT_DEPS, EXEMPT_EXPORTS, EXEMPT_FILE_STEMS,
-    EXEMPT_PATH_PARTS, PYPI_IMPORT_ALIASES, make_finding,
+    EXEMPT_PATH_PARTS, IMPLICIT_PEER_DEPS, PYPI_IMPORT_ALIASES, make_finding,
 )
+from scanner_js_resolve import collect_aliases, parse_tsconfig, resolve_js_spec
+
+AliasCtx = Tuple[List[Tuple[str, List[str]]], List[str]]
+JS_SOURCE_EXTS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".svelte")
 
 IDENT_RE = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]{2,}\b")
 EXPORT_JS_RE = re.compile(
@@ -156,15 +160,16 @@ def parse_manifest_record(rel_path: str, text: str) -> Optional[Dict[str, Any]]:
         return _parse_npm_manifest(rel_path, text)
     if name == "requirements.txt" or (name.endswith(".txt") and "requirements" in rel_path.lower() and not any(k in rel_path.lower() for k in ("test", "doc", "dev", "lint", "typing"))):
         return _parse_requirements(rel_path, text)
+    if name.endswith(".json") and name.startswith(("tsconfig", "jsconfig")):
+        return parse_tsconfig(rel_path, text)
     return _parse_pyproject(rel_path, text) if name == "pyproject.toml" else None
 
 
-def _resolve_import_target(src_rel: str, spec: str, file_set: Set[str]) -> Optional[str]:
+def _resolve_import_target(src_rel: str, spec: str, file_set: Set[str], alias_ctx: Optional[AliasCtx] = None) -> Optional[str]:
     src_dir = posixpath.dirname(src_rel)
-    if spec.startswith(("./", "../")):
-        joined = posixpath.normpath(posixpath.join(src_dir, spec))
-        cands = [joined + ext for ext in ("", ".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.tsx", "/index.js")]
-    elif spec.startswith("."):
+    if spec.startswith(("./", "../")) or src_rel.endswith(JS_SOURCE_EXTS):
+        return resolve_js_spec(src_rel, spec, file_set, alias_ctx or ([], []))
+    if spec.startswith("."):
         dots = len(spec) - len(spec.lstrip("."))
         base = src_dir
         for _ in range(max(0, dots - 1)):
@@ -242,13 +247,13 @@ def _tarjan_scc(nodes: List[str], edges: Dict[str, Set[str]]) -> List[List[str]]
 
 
 def _collect_barrel_protected(
-    records: List[Dict[str, Any]], edges: Dict[str, Set[str]], file_set: Set[str]
+    records: List[Dict[str, Any]], edges: Dict[str, Set[str]], file_set: Set[str], alias_ctx: AliasCtx
 ) -> Set[str]:
     seeds: Set[str] = set()
     for rec in records:
         rel = rec["rel_path"]
         if Path(rel).stem.lower() in {"index", "__init__"}:
-            targets = [_resolve_import_target(rel, sp, file_set) for sp in rec.get("reexported_specs", ())]
+            targets = [_resolve_import_target(rel, sp, file_set, alias_ctx) for sp in rec.get("reexported_specs", ())]
             seeds.update(t for t in targets if t)
         man = rec.get("manifest")
         if man and man["kind"] == "npm":
@@ -264,6 +269,11 @@ def _collect_barrel_protected(
     return seeds
 
 
+def _implicit_peer(dep: str, all_deps: List[str]) -> bool:
+    triggers = IMPLICIT_PEER_DEPS.get(dep, ())
+    return any(t in all_deps for t in triggers)
+
+
 def _check_npm_manifest_deps(man: Dict[str, Any], token_files: Dict[str, Set[str]]) -> List[Dict[str, Any]]:
     findings: List[Dict[str, Any]] = []
     mfile, sblob = man["file"], man["scripts_blob"]
@@ -274,7 +284,7 @@ def _check_npm_manifest_deps(man: Dict[str, Any], token_files: Dict[str, Set[str
         }))
     for dep in man["deps"]:
         low = dep.lower()
-        if low in EXEMPT_DEPS or low.startswith("@types/") or low in sblob:
+        if low in EXEMPT_DEPS or low.startswith("@types/") or low in sblob or _implicit_peer(low, man["deps"]):
             continue
         parts = [p for p in re.split(r"[@/\-._]", low) if len(p) >= 2]
         if not any((token_files.get(p, set()) - {mfile}) for p in parts):
@@ -362,7 +372,7 @@ def _check_orphan_records(
 
 
 def _build_graph_indexes(
-    records: List[Dict[str, Any]], file_set: Set[str]
+    records: List[Dict[str, Any]], file_set: Set[str], alias_ctx: AliasCtx
 ) -> Tuple[Dict[str, Set[str]], Dict[str, Set[str]], Counter[str]]:
     token_files: Dict[str, Set[str]] = defaultdict(set)
     edges: Dict[str, Set[str]] = defaultdict(set)
@@ -376,7 +386,7 @@ def _build_graph_indexes(
             spec_low = spec.lower().split("/")[0].split(".")[0]
             if spec_low:
                 token_files[spec_low].add(rel)
-            tgt = _resolve_import_target(rel, spec, file_set)
+            tgt = _resolve_import_target(rel, spec, file_set, alias_ctx)
             if tgt:
                 edges[rel].add(tgt)
                 in_degree[tgt] += 1
@@ -386,14 +396,17 @@ def _build_graph_indexes(
 def analyze_graph_and_dead_code(records: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     """Run O(N) dead-code, barrel exemption, dependency, and Tarjan SCC cycle checks."""
     file_set = {r["rel_path"] for r in records}
-    token_files, edges, in_degree = _build_graph_indexes(records, file_set)
-    barrel_protected = _collect_barrel_protected(records, edges, file_set)
+    alias_ctx = collect_aliases([r["manifest"] for r in records if r.get("manifest")])
+    token_files, edges, in_degree = _build_graph_indexes(records, file_set, alias_ctx)
+    barrel_protected = _collect_barrel_protected(records, edges, file_set, alias_ctx)
     findings: List[Dict[str, Any]] = []
     for rec in records:
         findings.extend(_check_record_exports(rec, token_files, barrel_protected))
         man = rec.get("manifest")
-        if man:
-            findings.extend(_check_npm_manifest_deps(man, token_files) if man["kind"] == "npm" else _check_py_manifest_deps(man, token_files))
+        if man and man["kind"] == "npm":
+            findings.extend(_check_npm_manifest_deps(man, token_files))
+        elif man and man["kind"] in ("pip_req", "pyproject"):
+            findings.extend(_check_py_manifest_deps(man, token_files))
 
     findings.extend(_check_orphan_records(records, token_files, in_degree, barrel_protected))
     cycles: List[Dict[str, Any]] = []
