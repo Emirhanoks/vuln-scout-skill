@@ -7,7 +7,6 @@ import argparse
 import fnmatch
 import json
 import os
-import re
 import subprocess
 import sys
 import time
@@ -30,6 +29,7 @@ from scanner_config import (
     is_test_path,
     make_finding,
 )
+from scanner_py_crossmodule import drop_cross_module_uses
 from scanner_graph_cpd import (
     analyze_graph_and_dead_code,
     detect_cpd_from_records,
@@ -287,28 +287,6 @@ def _aggregate_records(records: List[Dict[str, Any]]) -> Tuple[List[Dict[str, An
     return all_findings, all_metrics, lang_stats, prod_files, test_files
 
 
-_UNUSED_IMPORT_RE = re.compile(r"Unused import '([^']+)'")
-
-
-def _drop_reexported_imports(records: List[Dict[str, Any]], findings: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Drop DEAD-PY-IMPORT hits for names that other modules import from this module (compat/shim re-exports)."""
-    pulled: Dict[str, Set[str]] = defaultdict(set)
-    for rec in records:
-        for module, name in rec.get("from_import_names", ()):
-            stem = module.rsplit(".", 1)[-1] if module else ""
-            if stem:
-                pulled[stem].add(name)
-    kept: List[Dict[str, Any]] = []
-    for f in findings:
-        if f["rule_id"] == "DEAD-PY-IMPORT":
-            m = _UNUSED_IMPORT_RE.search(f.get("message", ""))
-            stem = Path(f["file"]).stem
-            if m and m.group(1) in pulled.get(stem, set()):
-                continue
-        kept.append(f)
-    return kept
-
-
 def _build_hotspots(all_findings: List[Dict[str, Any]], churn: Dict[str, int], all_metrics: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     issue_per_file = Counter(f["file"] for f in all_findings)
     max_comp: Dict[str, int] = defaultdict(int)
@@ -341,7 +319,7 @@ def scan_repository(
     records, is_single, root = _collect_records(target, merged_excludes)
     all_findings, all_metrics, lang_stats, prod_files, test_files = _aggregate_records(records)
     all_findings.extend(hygiene_hits)
-    all_findings = _drop_reexported_imports(records, all_findings)
+    all_findings = drop_cross_module_uses(records, all_findings)
 
     cycles: List[Dict[str, Any]] = []
     if not is_single:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""13-Scenario QA, Taint, Tarjan SCC, Scale, Regressions, SARIF, Corporate UI & Self-Audit Suite for vuln-scout."""
+"""14-Scenario QA, Taint, Tarjan SCC, Scale, Regressions, SARIF, Corporate UI & Self-Audit Suite for vuln-scout."""
 
 from __future__ import annotations
 
@@ -547,6 +547,33 @@ def test_scenario_13_python_library_false_positive_guards(tmp_root: Path) -> Non
     print(f"SCENARIO 13 PASS: Python library FP guards OK ({len(r['findings'])} findings)")
 
 
+def test_scenario_14_python_app_rules(tmp_root: Path) -> None:
+    """Fail-open secret fallbacks via dotted calls and unused module variables, app vs library scope."""
+    s14 = tmp_root / "s14_pyapp"
+    (s14 / "api").mkdir(parents=True)
+    (s14 / "lib").mkdir(parents=True)
+    (s14 / "api" / "server.py").write_text(
+        "import os\nfrom flask import Flask\napp = Flask(__name__)\n"
+        "SECRET = os.environ.get('JWT_SECRET', 'dev-secret')\nTOKEN = os.getenv('API_TOKEN', 'changeme-later')\n"
+        "SHARED = 3\n_CACHE = {}\n"
+        "@app.route('/x')\ndef x():\n    return str(TOKEN)\n", encoding="utf-8")
+    (s14 / "api" / "worker.py").write_text("from api.server import SHARED\nprint(SHARED)\n", encoding="utf-8")
+    (s14 / "lib" / "consts.py").write_text(
+        '"""Example:\n\n    @app.get("/items")\n    def items(): ...\n"""\nDEFAULT_TIMEOUT = 30\n_UNUSED_PRIVATE = 1\n', encoding="utf-8")
+    r = run_scan(s14, tmp_root, "s14")
+    hits = [(f["rule_id"], f["file"], f["line"]) for f in r["findings"]]
+    fallback_lines = sorted(ln for rid, fp, ln in hits if rid == "SEC-SHARP-FALLBACK-SECRET")
+    assert fallback_lines == [4, 5], f"dotted env fallback calls missed: {hits}"
+    dead = {(fp, ln) for rid, fp, ln in hits if rid == "DEAD-PY-UNUSED-VAR"}
+    assert ("api/server.py", 4) in dead, f"unused SECRET in app module missed: {dead}"
+    assert ("api/server.py", 7) in dead, f"unused private _CACHE missed: {dead}"
+    assert ("api/server.py", 6) not in dead, "SHARED is imported by worker.py"
+    assert ("api/server.py", 5) not in dead, "TOKEN is read in the route"
+    assert ("lib/consts.py", 6) not in dead, "public constant in a library module is API; docstring routes must not count"
+    assert ("lib/consts.py", 7) in dead, f"unused private constant in library missed: {dead}"
+    print(f"SCENARIO 14 PASS: Python app rules OK ({len(hits)} findings)")
+
+
 def main() -> int:
     tmp_root = Path(tempfile.gettempdir()) / "vuln_scout_qa_v4"
     _force_rmtree(tmp_root)
@@ -563,7 +590,8 @@ def main() -> int:
         test_scenario_11_realworld_monorepo_regressions(tmp_root)
         test_scenario_12_brand_consistency_and_corporate_ui(tmp_root)
         test_scenario_13_python_library_false_positive_guards(tmp_root)
-        print("ALL 13 QA SCENARIOS PASSED 100%!")
+        test_scenario_14_python_app_rules(tmp_root)
+        print("ALL 14 QA SCENARIOS PASSED 100%!")
     finally:
         _force_rmtree(tmp_root)
     return 0

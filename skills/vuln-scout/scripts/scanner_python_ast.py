@@ -8,6 +8,7 @@ import re
 from typing import Any, Dict, List, Set, Tuple
 
 from scanner_config import SAFE_SANITIZER_FUNCS, make_finding
+from scanner_py_crossmodule import unused_module_var_findings
 
 LOOP_IO_METHODS = {
     "execute", "executemany", "query", "scalar", "scalars", "fetchall", "fetchone",
@@ -76,8 +77,15 @@ def _call_name(node: ast.Call) -> str:
     if isinstance(node.func, ast.Name):
         return node.func.id
     if isinstance(node.func, ast.Attribute):
-        prefix = node.func.value.id if isinstance(node.func.value, ast.Name) else ""
-        return f"{prefix}.{node.func.attr}" if prefix else node.func.attr
+        parts = [node.func.attr]
+        cur = node.func.value
+        while isinstance(cur, ast.Attribute):
+            parts.append(cur.attr)
+            cur = cur.value
+        if isinstance(cur, ast.Name):
+            parts.append(cur.id)
+            return ".".join(reversed(parts))
+        return node.func.attr
     return ""
 
 
@@ -485,6 +493,9 @@ def analyze_python_ast(rel_path: str, source: str, is_test: bool) -> Dict[str, A
                     "message": f"Unused import '{local}' ({full_mod}).",
                     "remediation": "Remove the unused import to keep dependencies clean.",
                 }))
+
+    if not is_test:
+        visitor.findings.extend(unused_module_var_findings(rel_path, tree, visitor.used_names, visitor.has_all))
 
     for priv_name, ln in visitor.private_defs.items():
         if priv_name not in visitor.used_names:
